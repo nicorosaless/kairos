@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KAIROS · Doble incidencia</title>
+<style>
+body{margin:0 auto;max-width:760px;font:14px/1.45 var(--font-sans,system-ui);color:var(--foreground,#15253b);font-variant-numeric:tabular-nums}
+header{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-bottom:12px}
+select{font:inherit;color:inherit;background:transparent;cursor:pointer;border:1px solid var(--border,#bbb);border-radius:6px;padding:4px 6px}
+option{background:var(--background,white)}
+.row{display:grid;grid-template-columns:150px 84px 1fr 85px;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--border,#ddd)}
+.row>:nth-child(2),.row>:last-child{text-align:right}
+.track{height:12px;background:var(--border,#e6e9f2);border-radius:4px;overflow:hidden}
+.bar{display:block;height:100%;background:var(--chart-3,#cc9638)}
+.row:last-child .bar{background:var(--chart-2,#15806e)}
+small,footer{font-size:12px;color:var(--muted-foreground,#52637b)}
+p{margin:12px 0}
+#slots{display:flex;gap:6px 20px;flex-wrap:wrap}
+#slots span{white-space:nowrap}
+#slots span:last-child{font-weight:600}
+@media(max-width:500px){body{font-size:13px}.row{grid-template-columns:98px 55px 1fr 65px;gap:6px;font-size:12px}small{font-size:11px}}
+</style></head>
+<body>
+<header>
+<label>Altas en IMAGEN-PILOTO <select id="n"></select></label>
+<label>Incidencias <select id="group">
+<option value="same">Inicio el mismo día</option>
+<option value="all">Todos los avisos dobles</option>
+<option value="both">Cierres de PET y RM</option>
+<option value="absent">Cierre y ausencia</option>
+</select></label>
+</header>
+<strong>Capacidad adicional de PET y casos resueltos</strong>
+<div class="row"><small>Agenda</small><small>Horas extra</small><small>Cobertura</small><small>Casos</small></div>
+<div id="bars"></div>
+<p id="detail" aria-live="polite"></p>
+<strong>Franjas propuestas para febrero de 2027</strong>
+<p id="slots"></p>
+<footer>El equipo y la sala se cuentan juntos. Las dos últimas filas usan las mismas citas. Los casos tienen el mismo peso y no representan frecuencias reales. Simulación con 143R, pendiente de validación.</footer>
+<script>
+const data=/*DATA*/null;
+const el=id=>document.getElementById(id);
+for(const n of Object.keys(data))el('n').add(new Option(n,n));
+el('n').value='5';
+function show(){
+  const item=data[el('n').value],g=el('group').value;
+  const rows=item.rows,labels=['Mínimo sin incidencias','Reorganizada','Con reserva'];
+  const count=item.total[g],bars=el('bars');
+  bars.replaceChildren();
+  rows.forEach((x,i)=>{
+    const row=document.createElement('div');row.className='row';
+    row.innerHTML='<span></span><span></span><div class="track"><span class="bar"></span></div><strong></strong>';
+    row.children[0].textContent=labels[i];
+    row.children[1].textContent=Math.floor(x.minutes/60)+' h '+String(x.minutes%60).padStart(2,'0');
+    row.querySelector('.bar').style.width=(100*x[g]/count)+'%';
+    row.children[3].textContent=x[g]+' / '+count;
+    bars.append(row);
+  });
+  const diff=rows[2][g]-rows[1][g];
+  el('detail').textContent='La reserva de '+(rows[2].minutes-rows[1].minutes)+' minutos permite resolver '+diff+' casos adicionales. El caso más exigente cambia '+item.peak[g]+' citas entre los dos ensayos.';
+  el('slots').replaceChildren();
+  for(const s of item.openings){
+    const t=document.createElement('span');
+    t.textContent=s.date.slice(8)+'/02 · '+s.start+'–'+s.end+(s.standby?' (reserva)':'');
+    el('slots').append(t);
+  }
+}
+el('n').onchange=el('group').onchange=show;show();
+</script></body></html>

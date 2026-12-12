@@ -26,11 +26,8 @@ def common_window(policy, date):
     """Classify a day. Missing availability only gets an explicit hypothetical offer."""
     resources = (policy["team"], policy["room"])
     weekday = db.when(date).isoweekday()
-    records = [
-        r
-        for r in db.calendar
-        if r["resource_id"] in resources and r["data"] == db.when(date).isoformat()
-    ]
+    iso = db.when(date).isoformat()
+    records = [r for r in db.calendar if r["data"] == iso and r["resource_id"] in resources]
     if not records and weekday in policy["additional_weekdays"]:
         left, right = map(db.minute, policy["additional_hours"])
         return left, left, right

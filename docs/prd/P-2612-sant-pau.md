@@ -107,6 +107,39 @@ Para construir 143R se ensayaron órdenes de asignación y márgenes de cinco d�
 
 **Límites de la decisión.** Se ha diseñado y verificado sobre el mismo conjunto finito de casos sintéticos. Falta validar incidencias simultáneas, averías de varios días, restricciones adicionales de acompañantes y aceptación de las alternativas. En una prueba separada de capacidad, incorporar a las cinco personas de IMAGEN-PILOTO v1.0 con las citas de 143R protegidas exige 420 minutos extra de PET. La garantía de robustez de NEURO-RUTA no se extiende automáticamente al calendario combinado.
 
+### Dos ensayos con dos incidencias comunicadas a la vez
+
+**Decisión de admisión con 143R.** Si el servicio puede ofrecer siete horas adicionales de equipo y sala PET en las fechas propuestas, caben tres altas con una respuesta válida ante cada aviso doble ensayado. Esas mismas siete horas, distribuidas de otra forma, permiten cinco altas en condiciones normales. Proteger las cinco exige 11 h 20 min bajo la política descrita aquí. El incremento de 4 h 20 min se divide entre 3 h 50 min para adelantar citas y 30 min de reserva. No se ha solicitado ninguna apertura real.
+
+| Altas | Mínimo sin incidencias | Plan reorganizado | Con reserva | Casos cubiertos por cada opción, en ese orden |
+|---:|---:|---:|---:|---|
+| 1 | 0 min | 130 min | 160 min | 93 · 168 · 170 de 170 |
+| 2 | 30 min | 260 min | 290 min | 106 · 182 · 196 de 196 |
+| 3 | 160 min | 390 min | 420 min | 101 · 207 · 222 de 222 |
+| 4 | 290 min | 520 min | 550 min | 115 · 218 · 248 de 248 |
+| 5 | 420 min | 650 min | 680 min | 108 · 240 · 274 de 274 |
+
+Cada fila parte de una agenda común para todos los casos de cada opción. La primera columna de costes minimiza los minutos necesarios en condiciones normales. La segunda reproduce las citas de la tercera sin reservar la media hora de contingencia. El número de casos resueltos por los dos planes de comparación corresponde a esas agendas concretas. Pueden existir otras con el mismo presupuesto que cubran más casos.
+
+**Qué comunicar al servicio de imagen para cinco altas.** Se necesitaría PET01 con PET_SALA el 11 y el 15 de febrero de 08:00 a 12:20, el 16 de 08:00 a 10:10 y la posibilidad de prolongar el 26 de 14:00 a 14:30. Para tres altas bastan la sesión del 11, el 15 de 08:00 a 10:10 y la misma reserva del 26. Los minutos se cuentan una vez para el par, incluidos los diez minutos de preparación por cita. La disponibilidad de personal y equipos en esas franjas requiere confirmación.
+
+#### Qué significa simultáneo
+
+Ambas incidencias se conocen a las 08:00 del primer día afectado. Se cruzan las 18 fechas de PET posibles entre el 3 y el 26 de febrero, incluidas las extraordinarias, con las ocho jornadas de RM de febrero. Son 144 pares de cierres, siete de ellos con la misma fecha. Se añade cada uno de los 26 cierres en combinación con la ausencia de una persona de IMAGEN-PILOTO durante siete días naturales, empezando el día del cierre. Los identificadores se interpretan dentro de cada ensayo.
+
+Para cinco altas hay **137 casos en que las dos incidencias empiezan el mismo día**. Se cubren 66, 118 y 137 respectivamente. En los otros 137 se anuncian dos cierres de fechas diferentes en el mismo aviso. Hay fechas en que el recurso perdido no tenía citas y casos sin cambios. En total, 45 de los 274 avisos dejan el plan robusto intacto, 76 obligan a modificar los dos estudios y el caso de mayor impacto requiere cambiar 15 citas de nueve personas. Estos recuentos describen una prueba de estrés. No estiman frecuencias hospitalarias.
+
+El caso 150 ilustra una colisión entre ensayos. El 10 de febrero se pierde PET y P001 de IMAGEN-PILOTO falta una semana. NEURO-RUTA reubica cuatro citas de P001 y P005. El PET tau de P005 pasa al 26 a las 10:10 y deja libre la sala a las 12:20. En ese momento puede comenzar el PET de la persona ausente del segundo estudio. Termina a las 14:20 y la sala se libera a las 14:30. La reserva de media hora permite completar toda la cadena.
+
+#### Optimización en dos etapas y alcance del certificado
+
+1. Se mantienen 143R y su política de respuesta por recurso. Ante un cierre doble se combinan los cambios de PET y RM ya calculados y se vuelve a validar el resultado completo. La basal y los seguimientos permanecen protegidos. Para IMAGEN-PILOTO v1.0 se fijan consentimiento el 1 de febrero, revisión el 5 de marzo y seguimiento el 12 de marzo en huecos comunes a las respuestas de 143R. Se pueden mover las RM y los PET de las personas del segundo ensayo.
+2. Antes de recibir avisos, CP-SAT elige una única agenda y un presupuesto por fecha. El objetivo ordena los planes por minutos totales de apertura autorizable, minutos programados en condiciones normales, número de fechas y suma de inicios de imagen. Los huecos se generan desde el comienzo de cada intervalo libre para cada par de recursos. La duración es idéntica por tipo de prueba y las ventanas y ausencias se expresan en días enteros. Los huecos de dos escenarios alternativos pueden utilizar la misma reserva.
+3. Ante cada aviso se fijan las citas iniciadas y se prohíbe insertar otras en el pasado. Dentro del presupuesto de cada día se minimizan los cambios del segundo ensayo y después los minutos desplazados. El auditor comprueba ambos cierres, la ausencia cuando procede, los protocolos, el orden, la disponibilidad y los solapamientos, incluidos los tiempos de preparación.
+4. El problema inicial exige capacidad PET suficiente tras cada cierre. Al resolver las respuestas se añaden hasta cinco casos que no cabían y se vuelve a calcular la agenda inicial. Para cinco altas se obtuvieron cotas de 650, 650, 680 y 680 minutos, con 56, 12, 3 y 0 fallos respectivamente. El último problema reducido prueba la cota inferior y las 274 respuestas verificadas prueban que se alcanza. El certificado se limita a este catálogo de franjas, reglas, escenarios y política de prioridad para 143R. Permitir otras reparaciones del primer ensayo podría cambiar el mínimo.
+
+Quedan fuera los avisos escalonados con información incompleta, los cierres de varios días, dos ausencias simultáneas y las negativas de participantes a cambiar de hora. Para un piloto conviene contrastar la política de prioridad y el plazo para activar el refuerzo del 26 con ambos servicios.
+
 ### Laboratorio inicial y referencias de comparación
 
 - En `lab/` hay un experimento de investigación con Python 3.12 y OR-Tools 9.14.6206. Lee los once CSV logísticos originales, programa toda la cohorte, simula E01–E04 y calcula dos pruebas de inviabilidad para E05–E06. El registro clínico de ejemplo pertenece a la vía complementaria.
@@ -129,6 +162,9 @@ uv run --no-project --python 3.12 --with ortools==9.14.6206 python lab/check_cap
 uv run --no-project --python 3.12 --with ortools==9.14.6206 python lab/robustness.py
 uv run --no-project --python 3.12 --with ortools==9.14.6206 python lab/robustness.py --verify-only
 uv run --no-project --python 3.12 --with ortools==9.14.6206 python lab/check_robustness.py -v
+uv run --no-project --python 3.12 --with ortools==9.14.6206 python lab/verify_compound.py
+uv run --no-project --python 3.12 --with ortools==9.14.6206 python lab/verify_compound.py --verify-only
+uv run --no-project --python 3.12 --with ortools==9.14.6206 python lab/check_compound.py -v
 python3 lab/audit.py results/E03.csv --scenario E03 --base results/compact.csv
 python3 lab/compare.py
 ```
@@ -138,6 +174,8 @@ La referencia temporal es 31/01/2027 00:00. AP001 y AP002 son las únicas confir
 La prueba multiensayo produce `results/capacidad.html`, `results/capacity.json` y los CSV por agenda, política y altas. El JSON vincula cada propuesta a su huella, la agenda inicial y la configuración. Las aperturas y los cambios requieren revisión antes de cualquier gestión externa. Usar solo los CSV referenciados en el informe vigente.
 
 La prueba de robustez genera `results/joint_143R.csv`, `results/robustness.json`, `results/robustness.csv` y `results/robustez.html`. El JSON conserva huellas, momento del aviso, alcance de reparación y citas cambiadas por caso. El modo `--verify-only` recalcula la cota y reconstruye las soluciones guardadas. Las pruebas vuelven a resolver las 22 inviabilidades. Con `--design-only` se reconstruye 143R y se reevalúan sus casos reutilizando los seis experimentos anteriores.
+
+La prueba de avisos dobles genera `results/paired.json`, las agendas `paired_{altas}_{política}.csv`, los cambios para cinco altas en `results/paired_changes.csv` y la comparación interactiva `results/doble.html`. Cada caso vuelve a la agenda inicial. El modo `--verify-only` reconstruye los cambios, valida los CSV y vuelve a resolver las cotas y las respuestas declaradas inviables. Los minutos internos se cuentan desde el 31 de enero a medianoche. En cada aviso del JSON se indican por orden el día de cierre PET, el día de cierre RM y el código de la persona ausente. Cero o una cadena vacía indican que ese elemento no interviene.
 
 ### Referencias iniciales reproducidas en CPU local y Colab
 

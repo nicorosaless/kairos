@@ -208,6 +208,21 @@ def audit_joint(base, old, new, study, openings, mode="fixed"):
                     if t.pid == s.pid and t.date == s.date and t != prev:
                         check((t.start < s.start) == (t.start < prev.start), "order", s)
 
+    audit_secondary(old, new, study, openings)
+    return stats
+
+
+def source_windows():
+    windows = defaultdict(list)
+    for r in db.calendar:
+        windows[r["resource_id"], db.day(r["data"])].append(
+            (db.minute(r["inici"]), db.minute(r["fi"]), r["status"])
+        )
+    return windows
+
+
+def audit_secondary(old, new, study, openings, *, windows=None):
+    """Replay the second study and shared resources after the primary audit."""
     by_key = {s.key: s for s in new}
     expected = {
         (pid, v["id"], v["activity"]) for pid in study["participants"] for v in study["visits"]
@@ -237,11 +252,8 @@ def audit_joint(base, old, new, study, openings, mode="fixed"):
     policy = study["pet_policy"]
     pair = (policy["team"], policy["room"])
     closed = {db.day(r["data"]) for r in db.read("tancaments")}
-    windows = defaultdict(list)
-    for r in db.calendar:
-        windows[r["resource_id"], db.day(r["data"])].append(
-            (db.minute(r["inici"]), db.minute(r["fi"]), r["status"])
-        )
+    if windows is None:
+        windows = source_windows()
     for d, (l, h) in openings.items():
         check(d not in closed and 0 <= l < h <= db.DAY, "opening", d)
         check(
@@ -293,7 +305,6 @@ def audit_joint(base, old, new, study, openings, mode="fixed"):
                 free.append((a, b))
                 free.extend([(l, b) for l, h in free if h == a])
             check(any(a <= left and b >= right for a, b in free), "resource unavailable", (rid, s))
-    return stats
 
 
 def export_calendar(path, old, new, study):
