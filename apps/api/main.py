@@ -153,6 +153,22 @@ def catalog():
     return app.state.catalog
 
 
+@app.post("/api/presentation")
+def presentation(extended: bool = False):
+    """Rehearse from the original synthetic schedule, independent of the working copy."""
+    source = e.initial()
+    case = e.Request(
+        revision=0,
+        kind="block",
+        resource="PET01",
+        day=1 if extended else 3,
+        length=59 if extended else 1,
+    )
+    result = app.state.workers.submit(e.propose, source, case).result()
+    affected = set(result["affected"])
+    return {**result, "originals": [s for s in source["slots"] if s["id"] in affected]}
+
+
 @app.post("/api/simulate")
 def simulate(body: e.Request):
     result = app.state.workers.submit(e.propose, current(body.revision), body).result()

@@ -4,7 +4,7 @@ Demostració de coordinació d'assajos de la Unitat de Memòria. Només s'hi fan
 
 ## Inici
 
-Calen Node 22.12 o posterior, npm, uv i els fitxers locals de l'experiment. Des de l'arrel executeu `./scripts/demo` i obriu http://127.0.0.1:8766/. La presentació és a http://127.0.0.1:8766/#presentacio. El servidor només escolta a la interfície local. Atureu-lo amb Ctrl+C.
+Calen Node 22.12 o posterior, npm, uv i els fitxers locals de l'experiment. Des de l'arrel executeu `./scripts/demo` i obriu http://127.0.0.1:8766/. El mode presentació és a http://127.0.0.1:8766/#demo i la portada a http://127.0.0.1:8766/#presentacio. El servidor només escolta a la interfície local. Atureu-lo amb Ctrl+C.
 
 La primera execució instal·la dependències. Per repetir la demo amb els fitxers compilats i sense xarxa executeu `.venv/bin/python -m uvicorn apps.api.main:app --host 127.0.0.1 --port 8766`. La base de dades és `demo.sqlite` per defecte. El botó de reinici esborra l'historial local i recupera les 503 cites inicials. `KAIROS_DB` permet una altra URL SQLAlchemy. Les proves utilitzen SQLite.
 
@@ -26,15 +26,21 @@ uv sync --frozen --python 3.12
 
 El [pla de recerca](docs/prd/P-2612-sant-pau.md) inclou fonts, hipòtesis i els experiments complets. Aquest laboratori assistit per IA serveix per explorar i verificar l'enfocament. Les [bases](https://bitsxlamarato.fib.upc.edu/mybits/terms_and_conditions/) reserven a l'equip la generació directa del codi final de competició.
 
-## Guió de cinc minuts
+## Mode presentació · DemoFair
 
-Abans de començar, comproveu la mida del projector a 1366 × 768 o superior amb el zoom al 100 %. Si voleu repetir el cas inicial, feu servir el reinici només en una base de demostració que es pugui esborrar.
+Obriu [la demo guiada](http://127.0.0.1:8766/#demo) o premeu la icona del projector al costat del botó de reinici. El recorregut es calcula sobre una còpia de les 503 cites inicials. No llegeix ni modifica les propostes, les aprovacions o l’historial de la sessió. *Torna a començar* recalcula la simulació sense esborrar res.
 
-1. **0:00–0:40 · Planificador.** Com es poden concentrar 478 activitats de 10 persones? Assignar el primer buit vàlid suma 189 dies-persona. El mínim és 140, però en 14 dels 106 casos simulats no es pot reparar l’agenda amb la basal i els seguiments fixos. L’agenda de partida 143R cobreix els 106 casos, inclosos els que no necessiten canvis. Són 46 dies-persona menys que amb el primer buit. L’estalvi davant el procés real de Sant Pau encara s’ha de mesurar.
-2. **0:40–2:30 · Avui → Revisa les alternatives.** El 3 de febrer cau el PET. Dues cites directes afecten quatre persones. A *Impacte*, compareu *Menys canvis* (7 cites, 1 dia addicional) i *Sense dies extra* (8 cites, 0 dies addicionals). P005 evita venir només per una validació. Per a P001, mantenim Neuropsicologia el dimecres o la traslladem al divendres abans del PET? El segon pla requereix confirmar el canvi amb un altre servei. Mostreu també l’avís de marge ajustat de P005. Trieu una opció i premeu *Crea una proposta*. Reviseu-la, indiqueu un motiu de prova i premeu *Aprova els canvis*. L’historial mostra les quatre trucades pendents. Copiar el resum no contacta cap família.
-3. **2:30–3:35 · Assajos → Capacitat.** Mostreu el segon protocol sintètic IMAGEN-PILOTO. Amb cinc altes, caldrien 7 h addicionals de PET en condicions normals i 11 h 20 min per cobrir les 274 combinacions simulades d’incidències dobles amb la política de referència. Mostreu les tres sessions i la reserva de 30 min. *Copia la sol·licitud* genera un esborrany intern. Les franges són hipotètiques i requereixen confirmació d’Imatge. Aquestes xifres provenen d’experiments sobre l’agenda inicial.
-4. **3:35–4:25 · Nova incidència.** En una còpia inicial, bloquegeu PET01 des de l’1 de febrer durant 59 dies. Falten com a mínim 1.820 minuts útils per a la selecció de NEURO i 2.470 per al conjunt dels dos assajos. El segon valor ja inclou el primer. L’agenda es manté intacta. Proveu també un bloqueig de 21 dies a partir del 18 de febrer.
-5. **4:25–5:00 · Pilot.** Proposeu quatre setmanes de treball en paral·lel amb coordinació, subjectes a autorització de Sant Pau. Primer cal aclarir si Imatge ofereix franges o retorna cites tancades. Mesureu el temps de coordinació, els dies d’assistència i els incompliments de protocol per incidència, amb revisió de l’equip.
+Useu les fletxes esquerra i dreta, Re Pàg i Av Pàg o els botons de la barra superior. Inici i Fi salten als extrems. Amb el focus al selector d’altes, les fletxes ajusten la quantitat. Esc tanca el detall o la pantalla completa abans de sortir del recorregut. Podeu activar la pantalla completa a la dreta de la barra superior.
+
+Les [bases, apartat Demos](https://bitsxlamarato.fib.upc.edu/mybits/terms_and_conditions/) recomanen mostrar el prototip i desaconsellen les presentacions. El [programa de la FIB](https://www.fib.upc.edu/ca/la-marato) situa la DemoFair el diumenge 13 de desembre a les 13.30. Els cinc minuts són una pauta d’assaig pròpia. Per a una visita curta, premeu *Compara les alternatives* directament des de l’inici.
+
+1. **0:00–0:30 · El repte.** El 3 de febrer s’avaria el PET. Dues cites queden afectades directament. Qui haurà de tornar a l’hospital?
+2. **0:30–1:15 · Planificació.** Amb 478 activitats de 10 persones, el primer buit vàlid suma 189 dies-persona. El mínim és 140, però deixa 14 casos sense resposta amb la basal i els seguiments fixos. L’agenda 143R cobreix els 106 casos simulats, inclosos els que no necessiten canvis. Són 46 dies-persona menys que amb el primer buit. Cal mesurar l’estalvi real a Sant Pau.
+3. **1:15–3:30 · Avaria del PET.** Deixeu triar al jurat entre *Menys canvis* (7 cites, 1 dia afegit) i *Sense dies extra* (8 cites, 0 dies afegits). Per a P001, mantenim Neuropsicologia el dimecres o l’agrupem amb el PET el divendres? Premeu l’hora nova per obrir l’agenda proposada. Reviseu el marge de P005 i previsualitzeu les quatre trucades. La decisió continua pendent de coordinació. Per provar el procés d’aprovació i l’historial cal sortir al mode de treball.
+4. **3:30–4:30 · Capacitat.** Moveu el selector de cinc a tres altes del segon assaig. Amb cinc altes, caldrien 7 h addicionals de PET en condicions normals i 11 h 20 min per cobrir les 274 combinacions simulades d’incidències dobles. Són experiments sobre l’agenda inicial. Copiar l’esborrany de franges no envia cap sol·licitud.
+5. **4:30–5:00 · Pilot.** Proposeu quatre setmanes en paral·lel amb coordinació, subjectes a autorització de Sant Pau. Pregunteu si Imatge ofereix franges o retorna cites tancades. Mesureu el temps de coordinació, els dies afegits per persona i les infraccions de protocol.
+
+Si us pregunten pels casos impossibles, al darrer pas obriu *I si el PET falla durant 59 dies?*. Falten almenys 1.820 minuts útils per a la selecció de NEURO i 2.470 per al conjunt dels dos assajos. El segon valor ja inclou el primer.
 
 ## Com es calcula la proposta
 

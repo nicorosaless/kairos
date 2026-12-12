@@ -145,22 +145,23 @@ export function Review({
   index,
   setIndex,
   focus,
-  decide,
-  convert,
-  close,
-  others,
   impactView,
+  ...actions
 }: {
   p: Proposal
   index: number
   setIndex: (n: number) => void
   focus: (d: number) => void
-  decide: (n: number | null, r: string) => void
-  convert: () => void
-  close: () => void
-  others: number
   impactView: boolean
-}) {
+} & (
+  | { previewCalls: () => void }
+  | {
+      decide: (n: number | null, r: string) => void
+      convert: () => void
+      close: () => void
+      others: number
+    }
+)) {
   const [reason, setReason] = useState('')
   const opt = p.options[index]
   const extraDays = (o: typeof opt) => Object.values(o.days).reduce((a, d) => a + Math.max(0, d), 0)
@@ -173,9 +174,11 @@ export function Review({
     <aside className="review">
       <div className="row">
         <span className="eyebrow">{p.id ? 'Pendent de validació' : 'Simulació aïllada'}</span>
-        <button aria-label="Tanca" className="icon" onClick={close}>
-          <X />
-        </button>
+        {'close' in actions && (
+          <button aria-label="Tanca" className="icon" onClick={actions.close}>
+            <X />
+          </button>
+        )}
       </div>
       <h2>{p.title}</h2>
       {p.issue ? (
@@ -269,10 +272,16 @@ export function Review({
             {opt.status === 'FEASIBLE' && (
               <small>Solució vàlida. La cerca ha arribat al límit de temps.</small>
             )}
-            {p.id ? (
+            {'previewCalls' in actions ? (
+              <button className="btn primary" onClick={actions.previewCalls}>
+                Previsualitza les trucades <ArrowRight />
+              </button>
+            ) : p.id ? (
               <>
-                {others > 0 && (
-                  <small>Aprovar invalidarà {others} propostes pendents de la mateixa versió.</small>
+                {actions.others > 0 && (
+                  <small>
+                    Aprovar invalidarà {actions.others} propostes pendents de la mateixa versió.
+                  </small>
                 )}
                 <input
                   placeholder="Motiu de la decisió"
@@ -282,13 +291,17 @@ export function Review({
                   maxLength={500}
                 />
                 <div className="row">
-                  <button className="btn" disabled={!reason.trim()} onClick={() => decide(null, reason)}>
+                  <button
+                    className="btn"
+                    disabled={!reason.trim()}
+                    onClick={() => actions.decide(null, reason)}
+                  >
                     Rebutja
                   </button>
                   <button
                     className="btn primary"
                     disabled={!reason.trim()}
-                    onClick={() => decide(index, reason)}
+                    onClick={() => actions.decide(index, reason)}
                   >
                     <Check /> Aprova els canvis
                   </button>
@@ -300,7 +313,7 @@ export function Review({
                   Es comprovarà que la tria continua vigent. L’agenda només canviarà quan aprovis la
                   proposta.
                 </small>
-                <button className="btn primary" onClick={convert}>
+                <button className="btn primary" onClick={actions.convert}>
                   Crea una proposta <ArrowRight />
                 </button>
               </>

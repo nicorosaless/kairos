@@ -26,8 +26,8 @@ export function Landing({ logo, slots, catalog }: { logo: ReactNode; slots: Slot
             <br />
             Més temps per a les famílies.
           </h1>
-          <a href="#app" className="btn primary">
-            Explora la unitat <ArrowRight />
+          <a href="#demo" className="btn primary">
+            Inicia la presentació <ArrowRight />
           </a>
         </div>
         <p>

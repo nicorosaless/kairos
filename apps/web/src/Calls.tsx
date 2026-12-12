@@ -6,10 +6,12 @@ export function Calls({
   proposal,
   index,
   current,
+  preview = false,
 }: {
   proposal: Proposal
   index: number
   current: boolean
+  preview?: boolean
 }) {
   const [status, setStatus] = useState('')
   const groups = new Map<string, Change[]>()
@@ -37,8 +39,9 @@ export function Calls({
       })
     return { id, text }
   })
+  const title = preview ? 'Previsió de trucades' : 'Trucades pendents'
   const summary = [
-    'Coordinació · Dades sintètiques · Trucades pendents',
+    'Coordinació · Dades sintètiques · ' + title,
     proposal.title,
     ...lines.map(({ id, text }) => [id, ...text].join('\n')),
   ].join('\n\n')
@@ -51,18 +54,18 @@ export function Calls({
     }
   }
   return (
-    <section className="calls" aria-label="Trucades pendents">
+    <section className="calls" aria-label={title}>
       <div className="row">
         <h2>
-          <Phone size={18} /> Trucades pendents · {groups.size}
+          <Phone size={18} /> {title} · {groups.size}
         </h2>
         <button className="btn" onClick={copy}>
           <Copy /> Copia el resum per a coordinació
         </button>
       </div>
       <p>
-        Guió intern de la darrera aprovació. Cal confirmar els canvis amb cada persona. No s’ha enviat
-        cap avís.
+        {preview ? 'Simulació pendent de validació.' : 'Guió intern de la darrera aprovació.'} Cal
+        confirmar els canvis amb cada persona. No s’ha enviat cap avís.
       </p>
       {status && <span role="status">{status}</span>}
       {lines.map(({ id, text }) => (

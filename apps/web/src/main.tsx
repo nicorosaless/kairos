@@ -17,6 +17,7 @@ import {
   LoaderCircle,
   PanelLeft,
   Plus,
+  Presentation as Projector,
   RotateCcw,
   Search,
   Settings2,
@@ -50,6 +51,7 @@ import { Metrics } from './Metrics'
 import { Impact } from './Impact'
 import { Calls } from './Calls'
 import { Landing } from './Landing'
+import { Presentation } from './Presentation'
 
 const pages = {
   today: ['Avui', Sun],
@@ -77,22 +79,26 @@ function Logo() {
   )
 }
 function App() {
-  const [landing, setLanding] = useState(location.hash === '#presentacio')
+  const [route, setRoute] = useState(location.hash)
   useEffect(() => {
     const change = () => {
-      setLanding(location.hash === '#presentacio')
+      setRoute(location.hash)
       window.scrollTo(0, 0)
     }
     window.addEventListener('hashchange', change)
     return () => window.removeEventListener('hashchange', change)
   }, [])
-  const stateQuery = useQuery({ queryKey: ['state'], queryFn: () => api<Snapshot>('state') })
+  const stateQuery = useQuery({
+    queryKey: ['state'],
+    enabled: route !== '#demo',
+    queryFn: () => api<Snapshot>('state'),
+  })
   const catalogQuery = useQuery({
     queryKey: ['catalog'],
     queryFn: () => api<Catalog>('catalog'),
     staleTime: Infinity,
   })
-  if (stateQuery.isError || catalogQuery.isError)
+  if ((route !== '#demo' && stateQuery.isError) || catalogQuery.isError)
     return (
       <div className="loading">
         No s’ha pogut obrir l’agenda.{' '}
@@ -101,13 +107,15 @@ function App() {
         </button>
       </div>
     )
+  if (route === '#demo' && catalogQuery.data)
+    return <Presentation logo={<Logo />} catalog={catalogQuery.data} />
   if (!stateQuery.data || !catalogQuery.data)
     return (
       <div className="loading">
         <Logo /> Carregant la unitat…
       </div>
     )
-  if (landing)
+  if (route === '#presentacio')
     return <Landing logo={<Logo />} slots={stateQuery.data.agenda.slots} catalog={catalogQuery.data} />
   return <Workspace state={stateQuery.data} catalog={catalogQuery.data} />
 }
@@ -367,6 +375,9 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
           ) : (
             <span className="demo">Demo · Dades sintètiques</span>
           )}
+          <a className="icon" href="#demo" title="Mode presentació" aria-label="Mode presentació">
+            <Projector />
+          </a>
           <button
             className="icon"
             title="Reinicia la demo"

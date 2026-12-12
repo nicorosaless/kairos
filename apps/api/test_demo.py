@@ -36,6 +36,28 @@ def test_incident_to_review(client):
     assert client.post("/api/reset").json()["agenda"] == initial["agenda"]
 
 
+def test_presentation_is_independent_of_approved_and_pending_changes(client):
+    body = {"revision": 0, "kind": "block", "day": 3, "resource": "PET01"}
+    draft = client.post("/api/proposals", json=body).json()
+    client.post(
+        f"/api/proposals/{draft['id']}/decision", json={"reason": "Revisat", "choice": 0}
+    ).raise_for_status()
+    client.post(
+        "/api/proposals", json={"revision": 1, "kind": "amend", "visit": "P", "window": [2, 32]}
+    ).raise_for_status()
+    before = client.get("/api/state").json()
+    result = client.post("/api/presentation").json()
+    assert len(result["originals"]) == 2
+    assert {s["id"] for s in result["originals"]} == set(result["affected"])
+    assert result["options"] and "id" not in result
+    for option in result["options"]:
+        verify(option["agenda"])
+    extended = client.post("/api/presentation?extended=true").json()
+    assert not extended["options"]
+    assert [f["deficit"] for f in extended["deficits"]] == [1820, 2470]
+    assert client.get("/api/state").json() == before
+
+
 def test_csv_and_version(client):
     text = client.get("/api/calendar.csv").text
     assert len(text.splitlines()) == 504
