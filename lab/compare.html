@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KAIROS · NEURO-RUTA 02</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0 auto; max-width: 860px; color: var(--foreground,#202e38); font: 14px/1.45 var(--font-sans,system-ui); font-variant-numeric: tabular-nums }
+  h2 { font-size: 19px; line-height: 1.3; margin: 6px 0 12px }
+  .sub, small { color: var(--muted-foreground,#526373); font-size: 12px }
+  .tools, .line, .controls { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px }
+  .tools { margin: 10px 0 }
+  select { font:inherit; border: 1px solid var(--border,#ced8df); border-radius: 6px; background: var(--background,white); color: inherit; padding: 5px }
+  .track { margin:5px 0 12px; height:15px; border-radius:3px; background:var(--secondary,#edf1f4); overflow:hidden }
+  .bar { height:100%; border-radius:3px; background:var(--chart-1,#327592) }
+  #compact { background:var(--chart-2,#0e896d) }
+  .controls { margin:14px 0 6px; padding-top:12px; border-top: 1px solid var(--border,#ced8df) }
+  input { width:100%; margin:0; accent-color:var(--chart-2,#0e896d); cursor:pointer }
+  #impact { font-weight:650; font-size:17px; margin:8px 0 0 }
+  #detail { margin:4px 0 8px }
+  .line b { white-space:nowrap }
+</style>
+<body>
+<div class="sub">KAIROS · NEURO-RUTA 02 v2.1 · Datos sintéticos de Sant Pau</div>
+<h2>¿Cuánto tiempo recupera cada persona al agrupar las pruebas?</h2>
+<div class="tools">
+  <select id="person" aria-label="Participante"><option value="all">Los diez participantes</option></select>
+  <select id="baseline" aria-label="Plan de referencia">
+    <option value="greedy_timed">Primer hueco con horas ajustadas</option>
+    <option value="greedy">Primer hueco</option>
+  </select>
+</div>
+<div class="line"><span>Referencia</span><b id="refDays"></b></div>
+<div class="track"><div class="bar" id="reference"></div></div>
+<div class="line"><span>Agenda compacta</span><b id="newDays"></b></div>
+<div class="track"><div class="bar" id="compact"></div></div>
+<div class="controls"><label for="travel">Viaje de ida y vuelta por día de asistencia</label><b id="minutes"></b></div>
+<input id="travel" type="range" min="0" max="180" step="1" value="0">
+<div class="line sub"><span>0 min</span><span>90 min</span><span>180 min</span></div>
+<div aria-live="polite"><div id="impact"></div><div id="detail"></div></div>
+<small>La estancia va de la primera prueba a la última de cada día. El viaje es un supuesto ajustable. Cada día de una persona cuenta una vez.</small>
+<script>
+const data = /*DATA*/null;
+const el = id => document.getElementById(id);
+for (const pid of Object.keys(data.compact.patients)) el('person').add(new Option(pid,pid));
+function read(plan) {
+  const pid = el('person').value;
+  if (pid === 'all') return [plan.stats.days,plan.stats.presence_min];
+  return plan.patients[pid];
+}
+function duration(n) {
+  const v = Math.abs(n);
+  return v >= 60 ? Math.floor(v/60) + ' h ' + v%60 + ' min' : v + ' min';
+}
+function render() {
+  const [before, oldTime] = read(data[el('baseline').value]);
+  const [after, newTime] = read(data.compact);
+  const journey = Number(el('travel').value);
+  const saving = oldTime - newTime + (before - after) * journey;
+  const scale = 100 / Math.max(before,after);
+  el('reference').style.width = before*scale + '%';
+  el('compact').style.width = after*scale + '%';
+  el('refDays').textContent = before + ' días';
+  el('newDays').textContent = after + ' días';
+  el('minutes').textContent = journey + ' min';
+  el('impact').textContent = saving === 0 ? 'Mismo tiempo total' :
+    duration(saving) + (saving > 0 ? ' menos' : ' más') + ' con la agenda compacta';
+  const daysSaved = before - after;
+  const threshold = Math.floor((newTime - oldTime) / daysSaved) + 1;
+  el('detail').textContent = daysSaved + ' días menos de asistencia. ' +
+    (threshold > 0 ? 'El tiempo total baja a partir de ' + threshold + ' min de viaje diario.' :
+    'También se reduce la estancia en el hospital.');
+}
+for (const id of ['baseline','person','travel']) el(id).addEventListener('input',render);
+render();
+</script>
+</body></html>
