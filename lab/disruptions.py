@@ -201,8 +201,12 @@ class Portfolio:
 
     def audit(self, a, primary, second, original, budget):
         check(primary == self.primary(a), "primary policy", a)
+        return self.audit_response(a, primary, second, original, budget)
+
+    def audit_response(self, a, primary, second, original, budget):
+        """Check feasibility independently of how the two trials were prioritized."""
         check(
-            all(s.visit == "S" or s == old for s, old in zip(primary, self.base, strict=True)),
+            {s for s in primary if s.visit != "S"} == {s for s in self.base if s.visit != "S"},
             "basal or follow-up",
             a,
         )

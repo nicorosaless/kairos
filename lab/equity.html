@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KAIROS · Equidad entre ensayos</title>
+<style>
+body{max-width:850px;margin:0 auto;font:14px/1.45 var(--font-sans,system-ui);color:var(--foreground,#15253b);font-variant-numeric:tabular-nums}
+header,.filters{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
+select,button,input{font:inherit;color:inherit;background:var(--background,white);border:1px solid var(--border,#bec9d7);border-radius:6px;padding:4px;max-width:100%}
+button,select{cursor:pointer}button:disabled{opacity:.55}
+small,footer,th{font-size:12px;color:var(--muted-foreground,#52637b);font-weight:400}
+.line{display:grid;grid-template-columns:145px 80px 1fr 1fr 50px;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--border,#d9e0e8)}
+.line>:last-child{text-align:right}
+.track{display:flex;align-items:center;gap:6px}
+.track b{flex:1;background:var(--border,#e5ebf1);border-radius:3px;overflow:hidden}
+.track i{display:block;background:var(--chart-1,#496bba);height:10px}
+.track:nth-child(4) i{background:var(--chart-2,#00876e)}
+.track span{min-width:40px;text-align:right}
+p{margin:10px 0}details{margin:10px 0}summary{cursor:pointer;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:13px;text-align:left}
+td,th{padding:5px 3px;border-bottom:1px solid var(--border,#d9e0e8)}
+.warn{color:var(--warning-foreground,#a14a00);font-weight:600}
+#list{max-height:285px;overflow:auto}thead{position:sticky;top:0;background:var(--background,white)}
+footer{margin-top:12px}
+@media(max-width:540px){body{font-size:12px}.line{grid-template-columns:82px 56px 1fr 1fr 33px;gap:5px}.track{display:block}.track b{display:block}table,small{font-size:11px}}
+</style></head>
+<body>
+<header><strong>Personas afectadas por ensayo</strong>
+<select id="budget" aria-label="Capacidad adicional de PET"><option value="robust">PET · 11 h 20 con reserva</option><option value="planned">PET · 10 h 50 sin reserva</option></select></header>
+<p><label>Aviso doble <select id="case"></select></label></p>
+<div class="line"><small>Estrategia</small><small>Casos</small><small>NEURO · 10</small><small>IMAGEN · 5</small><small>Citas Δ</small></div>
+<div id="bars"></div>
+<p><small>Cobertura sobre 274 avisos independientes. Las barras y las citas modificadas corresponden al aviso seleccionado. Equidad minimiza el mayor porcentaje afectado entre los dos ensayos.</small></p>
+<div class="filters">
+<select id="policy" aria-label="Estrategia"></select>
+<select id="trial" aria-label="Ensayo"><option value="">Ambos ensayos</option><option value="neuro">NEURO</option><option value="imagen">IMAGEN</option></select>
+<select id="person" aria-label="Participante"></select>
+<select id="room" aria-label="Recurso"></select>
+<label><input type="checkbox" id="all"> Agenda completa</label>
+</div>
+<p id="info" aria-live="polite"></p>
+<p id="burden" class="warn"></p>
+<div id="list"><table><thead><tr><th>Persona</th><th>Actividad</th><th>Antes</th><th>Propuesta</th><th>Recursos</th></tr></thead><tbody id="changes"></tbody></table></div>
+<details id="review"><summary>Revisión de coordinación · simulación</summary>
+<p id="risk"></p>
+<form id="decision"><div class="filters"><input id="actor" placeholder="Iniciales ficticias" aria-label="Iniciales ficticias" required pattern=".*\S.*">
+<input id="reason" placeholder="Motivo" aria-label="Motivo" required pattern=".*\S.*">
+<button value="Aceptada">Aceptar</button><button value="Rechazada">Rechazar</button></div></form>
+<p id="state" role="status"></p><button id="export" disabled>Descargar registro local</button></details>
+<footer>Datos sintéticos de 2027 · NEURO-RUTA-02 v2.1 e IMAGEN-PILOTO v1.0. Las decisiones solo duran esta sesión. No se envían avisos ni se modifican reservas.</footer>
+<script>
+const data=/*DATA*/null;
+const el=id=>document.getElementById(id);
+const policies=['Prioridad inicial','Prioridad al minuto','Menos personas','Equidad'];
+const short={neuro:'NEURO',imagen:'IMAGEN'};
+const names={A05:'RM',A06:'PET amiloide',A07:'PET tau',A08:'Validación',A10:'Cierre'};
+const label=s=>short[s[0]]+' '+s[1];
+const pad=n=>String(n).padStart(2,'0');
+function time(t){let d=new Date(Date.UTC(2027,0,31,0,t));return pad(d.getUTCDate())+'/'+pad(d.getUTCMonth()+1)+' '+pad(d.getUTCHours())+':'+pad(d.getUTCMinutes())}
+const log=new Map();
+const key=()=>['budget','case','policy'].map(id=>el(id).value).join('/');
+const cases=()=>data.cases[el('budget').value];
+const current=()=>cases()[+el('case').value];
+const proposal=()=>current()[+el('policy').value];
+function options(id,values){for(let [k,v] of values)el(id).add(new Option(v,k))}
+options('policy',policies.map((x,j)=>[j+1,x]));el('policy').value='4';
+options('case',cases().map((c,j)=>{
+ let [p,m,a]=c[0];return [j,'#'+(j+1)+' · '+[p?'PET '+p+'/2':'',m?'RM '+m+'/2':'',a?'IMAGEN '+a+' ausente 7 días':''].filter(Boolean).join(' + ')]
+}));
+function filter(id,title,items){options(id,[['',title],...[...new Set(items)].sort().map(x=>[x,x])])}
+filter('person','Todas las personas',data.agenda.map(label));
+filter('room','Todos los recursos',data.agenda.flatMap(s=>s[6].split(' / ')));
+function bar(x){return '<div class="track"><b><i style="width:'+x+'%"></i></b><span>'+x+' %</span></div>'}
+function show(){
+ const group=cases(),row=current(),r=proposal();
+ el('bars').replaceChildren();
+ policies.forEach((name,j)=>{
+  let v=row[j+1],div=document.createElement('div');div.className='line';
+  div.innerHTML='<span>'+name+'</span><span>'+group.filter(c=>c[j+1]).length+'/274</span>'+(v?bar(v[0]*10)+bar(v[1]*20)+'<strong>'+v[3].length+'</strong>':'<small style="grid-column:span 3">Sin propuesta viable</small>');
+  el('bars').append(div);
+ });
+ el('changes').replaceChildren();
+ el('burden').textContent='';
+ el('review').hidden=!r||!r[3].length;
+ el('decision').reset();
+ if(!r){el('info').textContent='No hay respuesta con esta política y capacidad. Revisa las alternativas conjuntas.';return}
+ const edits=new Map(r[3].map(([i,...x])=>[i,x])),extra=new Map();
+ let rows=[];
+ data.agenda.forEach((s,i)=>{
+  let e=edits.get(i),[t,rid,d]=e||[s[4],s[6],0];
+  if(d>0)extra.set(label(s),d);
+  if(!e&&!el('all').checked)return;
+  if(el('trial').value&&s[0]!==el('trial').value)return;
+  if(el('person').value&&label(s)!==el('person').value)return;
+  if(el('room').value&&![rid,s[6]].some(x=>x.split(' / ').includes(el('room').value)))return;
+  rows.push([t,label(s),s[2]+' · '+(names[s[3]]||s[3]),time(s[4]),e?time(t):'Sin cambio',rid===s[6]?rid:s[6]+' → '+rid]);
+ });
+ rows.sort((a,b)=>a[0]-b[0]);
+ for(let [, ...values] of rows){
+  let tr=el('changes').insertRow();
+  for(let value of values)tr.insertCell().textContent=value;
+ }
+ el('list').scrollTop=0;
+ const alerts=[...extra].map(([k,v])=>k+' (+'+v+')').join(', ');
+ el('info').textContent=(r[0]+r[1])+' personas afectadas en total · '+rows.length+' citas visibles. '+(alerts?'Días extra de asistencia para '+alerts+'.':'Sin días extra de asistencia.');
+ const reference=row[1]||data.cases.robust[+el('case').value][+el('policy').value];
+ function shifts(plan){
+  const totals=new Map();
+  for(const [i,t] of plan[3]){
+   const s=data.agenda[i],name=label(s);
+   totals.set(name,(totals.get(name)||0)+Math.abs(t-s[4]));
+  }
+  return totals;
+ }
+ const baseline=shifts(reference);
+ const worsened=[...shifts(r)].filter(([k,v])=>v>(baseline.get(k)||0)).map(([k])=>k);
+ if(worsened.length)el('burden').textContent='Mayor desplazamiento de fechas u horas frente a '+(row[1]?'la prioridad inicial':'la misma estrategia con reserva')+' para '+worsened.join(', ')+'.';
+ el('risk').textContent='La decisión cubre la propuesta completa, incluidos los cambios ocultos por los filtros. '+(alerts?'Revisar el aumento de días de '+alerts+'.':'');
+ const entry=log.get(key());
+ el('state').textContent=entry?entry.result+' · '+entry.actor+' · '+entry.at+' · '+entry.reason:'Pendiente de revisión';
+ el('decision').hidden=!!entry;
+}
+el('decision').onsubmit=event=>{
+ event.preventDefault();
+ const r=proposal();
+ if(!r||!r[3].length||log.has(key()))return;
+ const changes=r[3].map(([i,t,res,d])=>{
+  const [study,pid,visit,activity,start,duration,resources]=data.agenda[i];
+  return {study,pid,visit,activity,duration,from:time(start),to:time(t),resourcesBefore:resources,resourcesAfter:res,extraDays:d};
+ });
+ log.set(key(),{simulation:true,calendar:data.sha,year:2027,case:+el('case').value+1,alert:current()[0],policy:policies[el('policy').value-1],budget:el('budget').value,result:event.submitter.value,actor:el('actor').value.trim(),at:new Date().toISOString(),reason:el('reason').value.trim(),changes});
+ el('export').disabled=false;show();
+};
+el('export').onclick=()=>{
+ const link=document.createElement('a');link.download='kairos-revision.json';
+ link.href=URL.createObjectURL(new Blob([JSON.stringify([...log.values()],null,2)],{type:'application/json'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+for(const id of ['case','policy','budget','room','person','all','trial'])el(id).onchange=show;
+show();
+</script></body></html>

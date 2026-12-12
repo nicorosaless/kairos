@@ -140,6 +140,31 @@ El caso 150 ilustra una colisión entre ensayos. El 10 de febrero se pierde PET 
 
 Quedan fuera los avisos escalonados con información incompleta, los cierres de varios días, dos ausencias simultáneas y las negativas de participantes a cambiar de hora. Para un piloto conviene contrastar la política de prioridad y el plazo para activar el refuerzo del 26 con ambos servicios.
 
+### Negociar huecos y revisar la equidad entre ensayos
+
+**Decisión propuesta para coordinación.** Mantener disponible la media hora de contingencia del 26 de febrero si el servicio puede ofrecerla. Con las mismas 503 citas iniciales, negociar las RM y los PET de los dos estudios permite prescindir de la reserva en los 274 avisos. Retirarla aumenta en 37 los cambios de cita sumados sobre las simulaciones, 34 en NEURO y tres en IMAGEN. En 33 avisos afecta a una persona más y en otros cuatro cambia una cita adicional. La media hora es una opción por escenario, sin compromiso real del hospital.
+
+| PET adicional | Política | Avisos cubiertos | Personas afectadas por aviso, sumadas | Citas cambiadas, suma | Mayor proporción afectada en un ensayo |
+|---|---|---:|---:|---:|---:|
+| 680 min | Prioridad NEURO | 274/274 | 735 | 895 | 100 % |
+| 680 min | Conjunta por personas o por equidad | 274/274 | 672 | 829 | 80 % |
+| 650 min | Prioridad NEURO | 240/274 | 631 | 772 | 100 % |
+| 650 min | Conjunta por personas o por equidad | 274/274 | 705 | 866 | 80 % |
+
+Cada suma incluye únicamente respuestas viables. Una persona cuenta una vez por aviso dentro de su estudio aunque cambien varias citas. Para comparar a 650 minutos sobre los mismos 240 avisos, las propuestas conjuntas suman 572 personas afectadas y 712 cambios. Las otras 34 respuestas amplían la cobertura. Los avisos son contrafactuales independientes y tienen el mismo peso. Estos datos no permiten inferir cuántas veces al año se llamaría a una familia.
+
+#### Qué aporta cada decisión
+
+1. Reproducimos la prioridad original de 143R. Como control, mantenemos esa misma respuesta de NEURO y permitimos elegir cualquier minuto válido a IMAGEN. Se conservan cobertura y totales de personas y citas con ambos presupuestos.
+2. Abrimos a negociación conjunta las pruebas de imagen de selección de NEURO y las M y P de IMAGEN, respetando los recursos comunes y los diez minutos de preparación. Solo IMAGEN utiliza las franjas extraordinarias. Para el resto de citas de NEURO se puede conservar la agenda original o usar el conjunto de ajustes ya validado para ese aviso. D0, basal, seguimientos e historial iniciado permanecen fijos. En esta instancia RM y PET ordinarios se realizan en días disjuntos. Los dos PET de una misma persona deben ocupar días distintos. La búsqueda minimiza personas, después cambios de cita y por último la suma de diferencias absolutas entre fechas y horas de inicio, en minutos.
+3. En la variante de equidad, si N e I son personas afectadas por ensayo, se minimiza primero `max(N/10, I/5)`. Los desempates siguen el orden anterior. Ambas variantes limitan las personas afectadas al total de referencia cuando existe. Las dos alcanzan el mismo número de personas y citas, máxima proporción y desplazamiento total en cada uno de los 548 pares de aviso y presupuesto. Puede haber horarios distintos con igual puntuación. El criterio mide el alcance del cambio dentro de cada ensayo. Faltan preferencias familiares y prioridades acordadas con la unidad.
+
+Con reserva, la negociación reduce la proporción máxima en 23 avisos. NEURO conserva 458 personas afectadas acumuladas y 607 cambios. IMAGEN baja de 277 a 214 y de 288 a 222, respectivamente. El desplazamiento total de fechas y horas se mantiene en cada aviso, pero en 45 aumenta la parte de NEURO. Esta medida no estima tiempo de viaje ni de espera. P005 de NEURO sigue acumulando 179 cambios de cita entre escenarios. La distribución por ensayo puede ocultar un perjuicio individual.
+
+**Dos ejemplos para decidir con Sant Pau.** En el aviso 1, con cierres de RM el 2 y de PET el 3 de febrero, la negociación mantiene cuatro personas de NEURO afectadas y reduce las de IMAGEN de cinco a dos. En el aviso 150, sin reserva, P010 de NEURO cede su PET del 19 de febrero y pasa al 5 de marzo. P005 hace el tau el 19 y conserva el cierre el 26. P001 de IMAGEN cabe el 26 a las 10:10. P005 suma dos días de hospital frente a uno con reserva. Antes de proponer este intercambio hay que revisar quién tiene margen para mover su prueba y quién debe autorizar el cambio.
+
+Los 650 minutos bastan para esta agenda conjunta. Ya están ocupados en el plan inicial. No se ha buscado el mínimo global entre otras agendas iniciales. La conclusión anterior de 680 minutos sigue restringida a la política original. Para el piloto conviene validar primero si se pueden intercambiar horas de imagen entre estudios y qué movimientos exigen consulta al servicio, al participante o al acompañante.
+
 ### Laboratorio inicial y referencias de comparación
 
 - En `lab/` hay un experimento de investigación con Python 3.12 y OR-Tools 9.14.6206. Lee los once CSV logísticos originales, programa toda la cohorte, simula E01–E04 y calcula dos pruebas de inviabilidad para E05–E06. El registro clínico de ejemplo pertenece a la vía complementaria.
@@ -165,6 +190,9 @@ uv run --no-project --python 3.12 --with ortools==9.14.6206 python lab/check_rob
 uv run --no-project --python 3.12 --with ortools==9.14.6206 python lab/verify_compound.py
 uv run --no-project --python 3.12 --with ortools==9.14.6206 python lab/verify_compound.py --verify-only
 uv run --no-project --python 3.12 --with ortools==9.14.6206 python lab/check_compound.py -v
+uv run --no-project --python 3.12 --with ortools==9.14.6206 python lab/verify_equity.py
+uv run --no-project --python 3.12 --with ortools==9.14.6206 python lab/verify_equity.py --verify-only
+uv run --no-project --python 3.12 --with ortools==9.14.6206 python lab/check_equity.py -v
 python3 lab/audit.py results/E03.csv --scenario E03 --base results/compact.csv
 python3 lab/compare.py
 ```
@@ -172,6 +200,8 @@ python3 lab/compare.py
 La referencia temporal es 31/01/2027 00:00. AP001 y AP002 son las únicas confirmaciones de origen. La prueba inicial usa `compact.csv` y la ampliación usa `joint_140.csv` a `joint_145.csv`. Las agendas reparadas incluyen el sufijo de incidencia. `frontier.json` contiene las cotas y las huellas de las treinta agendas. El modo de verificación vuelve a calcular las cotas, comprueba los datos, las huellas y las agendas, y evita repetir la búsqueda al minuto. En el ejercicio se consideran ejecutadas según agenda las actividades que ya terminaron al ocurrir el evento. También se fija cualquier actividad iniciada. En un piloto hará falta un estado explícito de ejecución.
 
 La prueba multiensayo produce `results/capacidad.html`, `results/capacity.json` y los CSV por agenda, política y altas. El JSON vincula cada propuesta a su huella, la agenda inicial y la configuración. Las aperturas y los cambios requieren revisión antes de cualquier gestión externa. Usar solo los CSV referenciados en el informe vigente.
+
+La prueba de equidad parte de `paired.json`. Genera `results/equity.json` y `results/equidad.html`. La ejecución completa exige optimalidad o inviabilidad de CP-SAT dentro de las alternativas modeladas. El modo `--verify-only` reconstruye cada agenda, audita ambos protocolos, recalcula las métricas y repite las inviabilidades. Para reproducir la optimalidad hay que ejecutar de nuevo la búsqueda completa. La vista local permite explorar los 274 avisos, filtrar citas y ensayar una aceptación o rechazo por propuesta. El registro exportable de la sesión es una simulación con identidades ficticias. Para usarlo como flujo R10 real faltan autenticación, permisos, persistencia, comprobación de versiones concurrentes y revalidación al aprobar.
 
 La prueba de robustez genera `results/joint_143R.csv`, `results/robustness.json`, `results/robustness.csv` y `results/robustez.html`. El JSON conserva huellas, momento del aviso, alcance de reparación y citas cambiadas por caso. El modo `--verify-only` recalcula la cota y reconstruye las soluciones guardadas. Las pruebas vuelven a resolver las 22 inviabilidades. Con `--design-only` se reconstruye 143R y se reevalúan sus casos reutilizando los seis experimentos anteriores.
 
