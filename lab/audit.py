@@ -13,7 +13,7 @@ def check(ok, rule, detail):
         raise ValueError(f"{rule} {detail}")
 
 
-def audit(plan, scenario="base", previous=()):
+def audit(plan, scenario="base", previous=(), *, released=()):
     by_key = {s.key: s for s in plan}
     check(len(by_key) == len(plan), "SoA", "duplicates")
     expected = set()
@@ -33,10 +33,13 @@ def audit(plan, scenario="base", previous=()):
     if shock:
         check(shock.kind in ("outage", "absence", "report"), "unknown shock", shock)
         cancelled = shock.cancelled
+    check(set(released) <= db.fixed.keys(), "unknown cancellation", released)
     for ref, original in db.fixed.items():
         new = by_key[original.key]
         if ref == cancelled:
             check(new.start != original.start, "R10", ref)
+        elif ref in released:
+            check(new != original, "R10", ref)
         else:
             check(new == original, "R10", ref)
     before = {s.key: s for s in previous}

@@ -3,3 +3,9 @@ __pycache__/
 data/
 results/*.csv
 results/*.json
+node_modules/
+dist/
+*.sqlite*
+.pytest_cache/
+test-results/
+.working/
