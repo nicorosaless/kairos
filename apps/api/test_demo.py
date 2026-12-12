@@ -102,3 +102,23 @@ def test_large_outage_never_silently_relaxes_rules(client):
     ).json()
     assert not res["options"] and res["issue"]
     assert client.get("/api/state").json()["pending"] == []
+
+
+def test_every_occupied_february_imaging_day():
+    from apps.api.engine import Request, initial, propose, unpack
+
+    base = initial()
+    cases = sorted(
+        {
+            (s.resources[0], s.date)
+            for s in unpack(base)
+            if s.date <= 28 and s.activity in ("A05", "A06", "A07")
+        }
+    )
+    assert len(cases) == 17
+    for rid, d in cases:
+        r = propose(base, Request(revision=0, kind="block", resource=rid, day=d))
+        assert r["options"], (rid, d)
+        if len(r["options"]) > 1:
+            starts = [{s["id"]: s["start"] for s in opt["agenda"]["slots"]} for opt in r["options"]]
+            assert any(abs(starts[0][key] - starts[1][key]) >= 30 for key in r["affected"])

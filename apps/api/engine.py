@@ -344,13 +344,16 @@ def solve(agenda, req, free, limit):
         results.append((plan, solver.status_name(status)))
         if req.kind == "move":
             break
-        # A second suggestion must change at least one directly affected date/time.
+        # A one-minute variation isn't useful to a family comparing alternatives.
         changed = []
         for s in choices:
             if blocked(s, agenda) or (req.kind == "amend" and s.visit == req.visit):
-                flag = m.new_bool_var("alternative")
-                m.add(starts[s] != solver.value(starts[s])).only_enforce_if(flag)
-                changed.append(flag)
+                for direction in [-1, 1]:
+                    flag = m.new_bool_var("alternative")
+                    m.add(direction * (starts[s] - solver.value(starts[s])) >= 30).only_enforce_if(
+                        flag
+                    )
+                    changed.append(flag)
         if not changed:
             break
         m.add_bool_or(changed)
