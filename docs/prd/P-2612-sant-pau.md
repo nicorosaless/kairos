@@ -8,7 +8,45 @@ Coordinación debe poder contestar, al perder una franja de imagen, qué visitas
 
 El hospital gestiona alrededor de doce ensayos pequeños. El producto entra por las exportaciones actuales. Aspira a ser el espacio de coordinación de la unidad y, después, un motor reutilizable. El repositorio es independiente de Argmin. Adopta su separación entre evidencia, modelo, plan y evaluación. La prioridad es que coordinación pueda verificar una decisión, primero con datos del reto y luego en un piloto en paralelo con su proceso habitual.
 
-### Qué está construido
+## Actualización matemática del 12 de diciembre
+
+La nueva búsqueda acopla selección y basal. Permite compartir día cuando se cumplen el orden de cierre, los descansos, los traslados y el máximo diario. Cada actividad elige explícitamente su par de recursos y ocupa ambos durante el margen posterior. Las citas de origen se conservan en el escenario base. La hipótesis de que las dos visitas pueden coincidir en un día se apoya en R02, R04 y R12 y requiere confirmación operativa al hablar con la unidad.
+
+### Dos objetivos con cotas verificables
+
+Para cada persona contamos fechas distintas de asistencia y la diferencia absoluta en días naturales entre la fecha de la administración basal y la preferida. Sumamos ambas métricas por separado. Un adelanto de una persona y un retraso de otra se acumulan. Cada participante debe completar su programa íntegro.
+
+1. Los seguimientos tienen ventanas disjuntas relativas al mismo D0. Para cada uno se redondean hacia arriba los minutos activos divididos por el máximo diario personal. Las cotas sumadas de W4, W8, W12, W16, W20 y W24 son 11, 20, 20, 20, 11 y 15 días-persona. Total de 97.
+2. Para selección y basal, por participante y presupuesto de días compartidos, una relajación de CP-SAT ignora la hora, los traslados y la competencia entre pacientes. Retiene la disponibilidad por fecha, los días con recursos, las reservas fijas, las duraciones, el límite diario, el orden por fecha, la separación de PET y la demora de informes. Toda agenda admitida por el verificador induce una asignación admisible en la relajación. Solo se usan resultados OPTIMAL o INFEASIBLE para establecer cotas. La relajación requiere al menos cinco días para P001, P005 y P006, y cuatro para los siete restantes. Total de 43.
+3. La suma da un mínimo teórico de 140. De cada participante se conservan las combinaciones de días y desviación que mejoran la anterior. La programación dinámica suma las posibilidades de una persona a la vez y descarta pares dominados. El límite de desviación individual se alcanza en cuanto D0 coincide con el día admisible más próximo en la relajación.
+4. Para cada punto calculamos una agenda al minuto con los recursos compartidos. Cada bloque minimiza la suma de estancias diarias con presupuesto de búsqueda acotado. Si una persona queda bloqueada, el motor puede reabrir el seguimiento del grupo y cambiar la prioridad. Un ajuste conjunto final reorganiza las horas manteniendo orden, días y recursos. Se verifica el CSV completo, incluidas las colisiones entre personas. Alcanzar los límites inferiores con soluciones válidas certifica la frontera exacta en los dos objetivos.
+
+| Días-persona | Desviación mínima de D0, días | Estancia, min | Espera libre, min | Cambios E03 | Personas afectadas por E03 |
+|---:|---:|---:|---:|---:|---:|
+| 140 | 11 | 25.860 | 80 | 4 | 4 |
+| 141 | 8 | 25.815 | 50 | 4 | 4 |
+| 142 | 6 | 25.830 | 50 | 7 | 4 |
+| 143 | 4 | 25.845 | 50 | 9 | 6 |
+| 144 | 3 | 25.830 | 60 | 8 | 5 |
+| 145 | 2 | 25.860 | 55 | 9 | 6 |
+
+Para una primera conversación proponemos 141 días. Frente a 140, P001 asiste un día más y su fecha basal pasa del 18 al 15 de febrero, su preferencia. Su estancia acumulada aumenta cinco minutos. La estancia de la cohorte baja 45 minutos. La conveniencia de ese día adicional le corresponde decidirla a coordinación con la persona. A 145 días las fechas solo se apartan de las preferencias en P003 y P010, un día cada una por disponibilidad. Los días cuentan asistencia por persona, no días de apertura de hospital.
+
+Como comprobación manual de la cota, la RM y el PET amiloide tienen calendarios disjuntos y requieren informes posteriores para la validación. Hacen falta al menos tres fechas de selección y otra para D0. P001 ya tiene fijos consentimiento y RM en dos días distintos sin PET, y requiere PET, revisión posterior y D0. P005 solo puede hacer sus dos PET los viernes. Para que la selección dure tres días, tendría que cerrarla el viernes del PET tau. Ningún D0 válido permite compartir ese viernes con la basal de 310 minutos. P006 dispone de 180 minutos activos diarios. En cuatro días la última jornada sería D0, con 140 minutos ocupados por administración y cierre. La evaluación de 75 minutos y la visita de 45 minutos deben quedar en la tercera jornada junto a la extracción previa de 30 minutos y los 40 minutos de validación y cierre de selección. Suman 190. Estos tres casos requieren una quinta fecha.
+
+El alcance de esta demostración es el escenario sintético base, con AP001 y AP002 fijas y la activación original de tau. La estancia, las esperas, la equidad y la resiliencia quedan como métricas observadas. Los óptimos de cada bloque se condicionan a las reservas previas. En el informe se conservan los estados y las cotas locales de la búsqueda. Un bloqueo de un orden de asignación concreto puede desaparecer al cambiar el orden.
+
+### Reparación y siguiente decisión de producto
+
+Cada incidencia E01–E04 parte de su agenda base. Se abren a la vez las selecciones de toda la cohorte, con basal y seguimientos fijos. Se conservan las actividades iniciadas y las reservas confirmadas salvo cancelación. Se minimizan primero las citas modificadas en hora, sala o profesional y después la suma de desplazamientos absolutos de inicio en minutos. La optimalidad de una reparación queda limitada a esa vecindad. Si la incidencia ya es compatible con el plan, se conserva íntegro.
+
+Al liberar AP001 o AP002 se reúnen los tramos contiguos disponibles. Para E02 se ha supuesto que el participante no puede asistir durante la franja cancelada completa. Es una interpretación conservadora para validar con coordinación. El validador comprueba por separado la fecha de corte y los cierres.
+
+La revisión de Neon 4 high prioriza confirmar la visibilidad de las agendas externas antes de escalar. La pregunta de campo es qué vio realmente coordinación en las últimas cinco solicitudes de PET y RM. Si recibe citas cerradas, el piloto las tratará como fijas y mostrará rangos de solicitud, alertas y repercusiones. Si ve huecos reservables, podrá seleccionar franjas. Probar E11 con dos protocolos y una sala compartida antes de gastar cómputo en barridos de rendimiento.
+
+En E03, sobre la agenda de 140 días, se trasladan los PET de P001 y P002 del 3 al 5 de febrero. Los de P003 y P004 pasan del día 5 al 19 y al 17, respectivamente. Cambian cuatro citas, el total pasa a 141 días-persona y el cálculo local tardó 2,64 s. La misma avería sobre la agenda de 145 días obliga a revisar más compromisos. Para comparar algoritmos se debe congelar primero la misma agenda de origen.
+
+### Laboratorio inicial y referencias de comparación
 
 - En `lab/` hay un experimento de investigación con Python 3.12 y OR-Tools 9.14.6206. Lee los once CSV logísticos originales, programa toda la cohorte, simula E01–E04 y calcula dos pruebas de inviabilidad para E05–E06. El registro clínico de ejemplo pertenece a la vía complementaria.
 - `lab/audit.py` verifica las agendas completas desde los datos, sin importar el solver. Comparte con la búsqueda la lectura de CSV y tipos básicos. Comprueba el conjunto de actividades, los tiempos, los recursos, la disponibilidad y los compromisos aplicables. R10 requiere además la aprobación de coordinación en el producto. Las salidas actuales son propuestas.
@@ -22,14 +60,16 @@ Desde la raíz del worktree, con los once CSV de la [carpeta oficial](https://dr
 ```bash
 sha256sum -c data.sha256
 uv run --no-project --python 3.12 --with ortools==9.14.6206 python lab/experiment.py
+uv run --no-project --python 3.12 --with ortools==9.14.6206 python lab/verify_frontier.py
+uv run --no-project --python 3.12 --with ortools==9.14.6206 python lab/verify_frontier.py --verify-only
 uv run --no-project --python 3.12 --with ortools==9.14.6206 python lab/check_experiment.py -v
 python3 lab/audit.py results/E03.csv --scenario E03 --base results/compact.csv
 python3 lab/compare.py
 ```
 
-La referencia temporal es 31/01/2027 00:00. AP001 y AP002 son las únicas confirmaciones de origen. Se generan el resto de citas antes de inyectar incidencias. Cada escenario nace de la misma copia de `compact.csv`. Para la simulación se consideran ejecutadas según agenda las actividades que ya terminaron al ocurrir el evento. También se fija cualquier actividad iniciada. En un piloto hará falta un estado explícito de ejecución.
+La referencia temporal es 31/01/2027 00:00. AP001 y AP002 son las únicas confirmaciones de origen. La prueba inicial usa `compact.csv` y la ampliación usa `joint_140.csv` a `joint_145.csv`. Las agendas reparadas incluyen el sufijo de incidencia. `frontier.json` contiene las cotas y las huellas de las treinta agendas. El modo de verificación vuelve a calcular las cotas, comprueba los datos, las huellas y las agendas, y evita repetir la búsqueda al minuto. En el ejercicio se consideran ejecutadas según agenda las actividades que ya terminaron al ocurrir el evento. También se fija cualquier actividad iniciada. En un piloto hará falta un estado explícito de ejecución.
 
-### Resultados reproducidos en CPU local y Colab
+### Referencias iniciales reproducidas en CPU local y Colab
 
 | Método | Días-persona | Espera libre (min) | Traslado interno (min) | Estancia (min) |
 |---|---:|---:|---:|---:|
@@ -44,7 +84,7 @@ La estancia diaria va del inicio de la primera prueba al final de la última. La
 
 Con el primer hueco reajustado, la diferencia a favor del plan compacto en minutos para las diez personas es **41 × viaje diario de ida y vuelta − 250**. A 30 minutos, el resultado hipotético es 16 h 20 min. El equilibrio agregado está en 6,10 minutos. P002 necesita más de 25 minutos para salir ganando por tiempo. Evaluar las alternativas por persona antes de adoptar una política común.
 
-### Modelo ejecutado y límites
+### Modelo inicial de referencia y límites
 
 1. Reservar un profesional o equipo y un espacio compatibles dentro de intervalos FREE, incluyendo 10 minutos posteriores por recurso. Mantener BUSY y las reservas de origen. La disponibilidad del acompañante de NPS coincide con la del participante según LLEGEIX-ME.
 2. Recorrer participantes por ID. Probar D0 dentro del rango, por proximidad a la fecha preferida. Construir basal, selección y seguimientos con el mismo D0. Reservar en el calendario compartido cuando se hayan encontrado todas las visitas de esa persona.
@@ -52,7 +92,7 @@ Con el primer hueco reajustado, la diferencia a favor del plan compacto en minut
 4. Una segunda optimización conjunta desplaza las horas manteniendo días, recursos y orden para reducir la estancia. Esta operación conserva las fechas de informes disponibles a las 08:00, primera hora posible en los datos.
 5. Se limita la búsqueda por visita y se separan selección y basal en fechas distintas. Esto puede descartar soluciones válidas. Hay evidencia de factibilidad de la cohorte y queda abierta la optimalidad global. Si falla la búsqueda local se conserva el estado desconocido.
 
-### Pruebas que deben seguir pasando
+### Casos de referencia con la agenda inicial de 148 días
 
 | Caso | Resultado verificado sobre el escenario sintético | Regresión que detectar |
 |---|---|---|
@@ -99,7 +139,7 @@ Construir una vista de escritorio con agenda por persona y recurso, línea tempo
 |---|---|---|
 | 0–1 | Abrir datos, restricciones y cohorte | Dos citas de origen, 478 actividades planificadas, informe del validador |
 | 1–2 | Comparar las dos estrategias y variar el viaje | Efecto agregado y por participante |
-| 2–3:30 | Bloquear PET el 3 de febrero | Mostrar dos afectados, ampliación a un tercero y las citas que cambian |
+| 2–3:30 | Bloquear PET el 3 de febrero en la agenda de 140 días | Mostrar dos afectados directos, otros dos participantes y las cuatro citas que cambian |
 | 3:30–4:30 | Restringir P003 o cerrar PET | Explicar la contradicción con fechas y cantidades |
 | 4:30–5 | Revisar cambios y proponer piloto | Exportación revisable y petición de una sesión con coordinación |
 

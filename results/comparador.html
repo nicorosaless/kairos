@@ -19,20 +19,34 @@
   #impact { font-weight:650; font-size:17px; margin:8px 0 0 }
   #detail { margin:4px 0 8px }
   .line b { white-space:nowrap }
+  #choices { display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:10px 0 }
+  button { font:inherit;font-weight:600;cursor:pointer;background:transparent;color:inherit;border:1px solid var(--border,#ced8df);border-radius:6px;padding:4px 0;display:grid;grid-template-rows:24px 48px 24px;align-items:center }
+  button i { width:48%;align-self:end;margin:auto auto 0;background:var(--chart-1,#327592);border-radius:3px 3px 0 0 }
+  button[aria-pressed=true] { border-color:var(--chart-2,#0e896d);background:color-mix(in srgb,var(--chart-2,#0e896d) 9%,transparent) }
+  button[aria-pressed=true] i {background:var(--chart-2,#0e896d)}
+  #trade {margin-bottom:18px}
+  #events {margin-top:5px;font-size:13px}
 </style>
 <body>
 <div class="sub">KAIROS · NEURO-RUTA 02 v2.1 · Datos sintéticos de Sant Pau</div>
-<h2>¿Cuánto tiempo recupera cada persona al agrupar las pruebas?</h2>
+<section id="trade" hidden>
+  <h2>Asistencia y fecha de inicio del tratamiento simulado</h2>
+  <div class="sub">Elige los días de asistencia de toda la cohorte. Las barras muestran cuántos días se desvían en total las diez fechas de inicio respecto a las preferidas.</div>
+  <div id="choices"></div>
+  <div id="events"></div>
+</section>
+<h2>Tiempo por participante</h2>
 <div class="tools">
   <select id="person" aria-label="Participante"><option value="all">Los diez participantes</option></select>
   <select id="baseline" aria-label="Plan de referencia">
+    <option value="compact">Agenda anterior de 148 días</option>
     <option value="greedy_timed">Primer hueco con horas ajustadas</option>
     <option value="greedy">Primer hueco</option>
   </select>
 </div>
 <div class="line"><span>Referencia</span><b id="refDays"></b></div>
 <div class="track"><div class="bar" id="reference"></div></div>
-<div class="line"><span>Agenda compacta</span><b id="newDays"></b></div>
+<div class="line"><span>Agenda seleccionada</span><b id="newDays"></b></div>
 <div class="track"><div class="bar" id="compact"></div></div>
 <div class="controls"><label for="travel">Viaje de ida y vuelta por día de asistencia</label><b id="minutes"></b></div>
 <input id="travel" type="range" min="0" max="180" step="1" value="0">
@@ -40,8 +54,27 @@
 <div aria-live="polite"><div id="impact"></div><div id="detail"></div></div>
 <small>La estancia va de la primera prueba a la última de cada día. El viaje es un supuesto ajustable. Cada día de una persona cuenta una vez.</small>
 <script>
-const data = {"greedy": {"stats": {"activities": 478, "participants": 10, "days": 189, "median_days": 18.5, "max_days": 21, "waiting_min": 3170, "transfer_min": 1755, "presence_min": 28725, "changed": 0, "people_changed": 0, "d0": {"P001": "2027-02-15", "P002": "2027-02-17", "P003": "2027-02-23", "P004": "2027-02-24", "P005": "2027-03-01", "P006": "2027-03-03", "P007": "2027-03-08", "P008": "2027-03-10", "P009": "2027-03-15", "P010": "2027-03-16"}}, "patients": {"P001": [19, 3020], "P002": [18, 2650], "P003": [17, 3155], "P004": [18, 2845], "P005": [19, 2795], "P006": [20, 2790], "P007": [18, 2520], "P008": [21, 2920], "P009": [21, 2930], "P010": [18, 3100]}}, "greedy_timed": {"stats": {"activities": 478, "participants": 10, "days": 189, "median_days": 18.5, "max_days": 21, "waiting_min": 775, "transfer_min": 1755, "presence_min": 26330, "changed": 0, "people_changed": 0, "d0": {"P001": "2027-02-15", "P002": "2027-02-17", "P003": "2027-02-23", "P004": "2027-02-24", "P005": "2027-03-01", "P006": "2027-03-03", "P007": "2027-03-08", "P008": "2027-03-10", "P009": "2027-03-15", "P010": "2027-03-16"}}, "patients": {"P001": [19, 2840], "P002": [18, 2510], "P003": [17, 2780], "P004": [18, 2640], "P005": [19, 2745], "P006": [20, 2530], "P007": [18, 2470], "P008": [21, 2705], "P009": [21, 2515], "P010": [18, 2595]}}, "compact": {"stats": {"activities": 478, "participants": 10, "days": 148, "median_days": 14.5, "max_days": 17, "waiting_min": 410, "transfer_min": 2270, "presence_min": 26580, "changed": 0, "people_changed": 0, "d0": {"P001": "2027-02-15", "P002": "2027-02-17", "P003": "2027-02-23", "P004": "2027-02-24", "P005": "2027-03-01", "P006": "2027-03-03", "P007": "2027-03-08", "P008": "2027-03-10", "P009": "2027-03-15", "P010": "2027-03-16"}}, "patients": {"P001": [16, 2795], "P002": [14, 2610], "P003": [15, 2795], "P004": [14, 2545], "P005": [15, 2800], "P006": [17, 2505], "P007": [14, 2550], "P008": [15, 2805], "P009": [14, 2620], "P010": [14, 2555]}}};
+const data = {"greedy": {"stats": {"activities": 478, "participants": 10, "days": 189, "median_days": 18.5, "max_days": 21, "waiting_min": 3170, "transfer_min": 1755, "presence_min": 28725, "changed": 0, "people_changed": 0, "d0": {"P001": "2027-02-15", "P002": "2027-02-17", "P003": "2027-02-23", "P004": "2027-02-24", "P005": "2027-03-01", "P006": "2027-03-03", "P007": "2027-03-08", "P008": "2027-03-10", "P009": "2027-03-15", "P010": "2027-03-16"}}, "patients": {"P001": [19, 3020], "P002": [18, 2650], "P003": [17, 3155], "P004": [18, 2845], "P005": [19, 2795], "P006": [20, 2790], "P007": [18, 2520], "P008": [21, 2920], "P009": [21, 2930], "P010": [18, 3100]}}, "greedy_timed": {"stats": {"activities": 478, "participants": 10, "days": 189, "median_days": 18.5, "max_days": 21, "waiting_min": 775, "transfer_min": 1755, "presence_min": 26330, "changed": 0, "people_changed": 0, "d0": {"P001": "2027-02-15", "P002": "2027-02-17", "P003": "2027-02-23", "P004": "2027-02-24", "P005": "2027-03-01", "P006": "2027-03-03", "P007": "2027-03-08", "P008": "2027-03-10", "P009": "2027-03-15", "P010": "2027-03-16"}}, "patients": {"P001": [19, 2840], "P002": [18, 2510], "P003": [17, 2780], "P004": [18, 2640], "P005": [19, 2745], "P006": [20, 2530], "P007": [18, 2470], "P008": [21, 2705], "P009": [21, 2515], "P010": [18, 2595]}}, "compact": {"stats": {"activities": 478, "participants": 10, "days": 148, "median_days": 14.5, "max_days": 17, "waiting_min": 410, "transfer_min": 2270, "presence_min": 26580, "changed": 0, "people_changed": 0, "d0": {"P001": "2027-02-15", "P002": "2027-02-17", "P003": "2027-02-23", "P004": "2027-02-24", "P005": "2027-03-01", "P006": "2027-03-03", "P007": "2027-03-08", "P008": "2027-03-10", "P009": "2027-03-15", "P010": "2027-03-16"}}, "patients": {"P001": [16, 2795], "P002": [14, 2610], "P003": [15, 2795], "P004": [14, 2545], "P005": [15, 2800], "P006": [17, 2505], "P007": [14, 2550], "P008": [15, 2805], "P009": [14, 2620], "P010": [14, 2555]}}, "frontier": {"140": {"stats": {"activities": 478, "participants": 10, "days": 140, "median_days": 13.5, "max_days": 17, "waiting_min": 80, "transfer_min": 2040, "presence_min": 25860, "changed": 0, "people_changed": 0, "d0": {"P001": "2027-02-18", "P002": "2027-02-17", "P003": "2027-02-25", "P004": "2027-02-24", "P005": "2027-03-01", "P006": "2027-03-03", "P007": "2027-03-10", "P008": "2027-03-11", "P009": "2027-03-16", "P010": "2027-03-16"}}, "patients": {"P001": [15, 2725], "P002": [13, 2515], "P003": [14, 2735], "P004": [13, 2480], "P005": [15, 2735], "P006": [17, 2470], "P007": [13, 2505], "P008": [14, 2730], "P009": [13, 2480], "P010": [13, 2485]}, "deviation": 11, "incidents": [2, 1, 4, 0]}, "141": {"stats": {"activities": 478, "participants": 10, "days": 141, "median_days": 13.5, "max_days": 17, "waiting_min": 50, "transfer_min": 2035, "presence_min": 25815, "changed": 0, "people_changed": 0, "d0": {"P001": "2027-02-15", "P002": "2027-02-17", "P003": "2027-02-25", "P004": "2027-02-24", "P005": "2027-03-01", "P006": "2027-03-03", "P007": "2027-03-10", "P008": "2027-03-11", "P009": "2027-03-16", "P010": "2027-03-16"}}, "patients": {"P001": [16, 2730], "P002": [13, 2475], "P003": [14, 2735], "P004": [13, 2480], "P005": [15, 2745], "P006": [17, 2470], "P007": [13, 2490], "P008": [14, 2725], "P009": [13, 2480], "P010": [13, 2485]}, "deviation": 8, "incidents": [3, 1, 4, 0]}, "142": {"stats": {"activities": 478, "participants": 10, "days": 142, "median_days": 13.5, "max_days": 17, "waiting_min": 50, "transfer_min": 2030, "presence_min": 25830, "changed": 0, "people_changed": 0, "d0": {"P001": "2027-02-15", "P002": "2027-02-17", "P003": "2027-02-23", "P004": "2027-02-24", "P005": "2027-03-01", "P006": "2027-03-03", "P007": "2027-03-10", "P008": "2027-03-11", "P009": "2027-03-16", "P010": "2027-03-18"}}, "patients": {"P001": [16, 2730], "P002": [13, 2475], "P003": [15, 2735], "P004": [13, 2485], "P005": [15, 2745], "P006": [17, 2470], "P007": [13, 2495], "P008": [14, 2725], "P009": [13, 2480], "P010": [13, 2490]}, "deviation": 6, "incidents": [3, 1, 7, 0]}, "143": {"stats": {"activities": 478, "participants": 10, "days": 143, "median_days": 14.0, "max_days": 17, "waiting_min": 50, "transfer_min": 2015, "presence_min": 25845, "changed": 0, "people_changed": 0, "d0": {"P001": "2027-02-15", "P002": "2027-02-17", "P003": "2027-02-23", "P004": "2027-02-24", "P005": "2027-03-01", "P006": "2027-03-03", "P007": "2027-03-08", "P008": "2027-03-11", "P009": "2027-03-16", "P010": "2027-03-16"}}, "patients": {"P001": [16, 2745], "P002": [13, 2475], "P003": [15, 2740], "P004": [13, 2485], "P005": [15, 2745], "P006": [17, 2470], "P007": [14, 2490], "P008": [14, 2730], "P009": [13, 2470], "P010": [13, 2495]}, "deviation": 4, "incidents": [3, 1, 9, 0]}, "144": {"stats": {"activities": 478, "participants": 10, "days": 144, "median_days": 14.5, "max_days": 17, "waiting_min": 60, "transfer_min": 2000, "presence_min": 25830, "changed": 0, "people_changed": 0, "d0": {"P001": "2027-02-15", "P002": "2027-02-17", "P003": "2027-02-23", "P004": "2027-02-24", "P005": "2027-03-01", "P006": "2027-03-03", "P007": "2027-03-08", "P008": "2027-03-10", "P009": "2027-03-16", "P010": "2027-03-18"}}, "patients": {"P001": [16, 2740], "P002": [13, 2475], "P003": [15, 2740], "P004": [13, 2485], "P005": [15, 2745], "P006": [17, 2470], "P007": [14, 2490], "P008": [15, 2720], "P009": [13, 2475], "P010": [13, 2490]}, "deviation": 3, "incidents": [3, 1, 8, 0]}, "145": {"stats": {"activities": 478, "participants": 10, "days": 145, "median_days": 14.5, "max_days": 17, "waiting_min": 55, "transfer_min": 1995, "presence_min": 25860, "changed": 0, "people_changed": 0, "d0": {"P001": "2027-02-15", "P002": "2027-02-17", "P003": "2027-02-23", "P004": "2027-02-24", "P005": "2027-03-01", "P006": "2027-03-03", "P007": "2027-03-08", "P008": "2027-03-10", "P009": "2027-03-15", "P010": "2027-03-16"}}, "patients": {"P001": [16, 2740], "P002": [13, 2475], "P003": [15, 2740], "P004": [13, 2485], "P005": [15, 2745], "P006": [17, 2470], "P007": [14, 2490], "P008": [15, 2720], "P009": [14, 2490], "P010": [13, 2505]}, "deviation": 2, "incidents": [3, 1, 9, 0]}}};
 const el = id => document.getElementById(id);
+let selected = data.compact;
+if (data.frontier) {
+  el('trade').hidden = false;
+  const maximum = Math.max(...Object.values(data.frontier).map(p=>p.deviation),1);
+  for (const [days,plan] of Object.entries(data.frontier)) {
+    const b = document.createElement('button');
+    b.innerHTML = days + '<i></i><span>' + plan.deviation + '</span>';
+    b.querySelector('i').style.height = 46*plan.deviation/maximum + 'px';
+    b.setAttribute('aria-label', days + ' días de asistencia, desviación de ' + plan.deviation + ' días');
+    b.onclick = () => {
+      for (const other of el('choices').children) other.setAttribute('aria-pressed',String(other === b));
+      selected = plan;
+      render();
+    };
+    el('choices').append(b);
+  }
+} else {
+  el('baseline').options[0].remove();
+}
 for (const pid of Object.keys(data.compact.patients)) el('person').add(new Option(pid,pid));
 function read(plan) {
   const pid = el('person').value;
@@ -50,11 +83,17 @@ function read(plan) {
 }
 function duration(n) {
   const v = Math.abs(n);
-  return v >= 60 ? Math.floor(v/60) + ' h ' + v%60 + ' min' : v + ' min';
+  if (v < 60) return v + ' min';
+  return Math.floor(v/60) + ' h' + (v%60 ? ' ' + v%60 + ' min' : '');
 }
 function render() {
   const [before, oldTime] = read(data[el('baseline').value]);
-  const [after, newTime] = read(data.compact);
+  const [after, newTime] = read(selected);
+  if (selected.incidents) {
+    const [rm,consent,pet,report] = selected.incidents;
+    el('events').textContent = 'Cambios de cita por incidencia en toda la cohorte · RM ' + rm +
+      ' · Consentimiento ' + consent + ' · PET ' + pet + ' · Informe ' + report;
+  }
   const journey = Number(el('travel').value);
   const saving = oldTime - newTime + (before - after) * journey;
   const scale = 100 / Math.max(before,after);
@@ -64,14 +103,16 @@ function render() {
   el('newDays').textContent = after + ' días';
   el('minutes').textContent = journey + ' min';
   el('impact').textContent = saving === 0 ? 'Mismo tiempo total' :
-    duration(saving) + (saving > 0 ? ' menos' : ' más') + ' con la agenda compacta';
+    duration(saving) + (saving > 0 ? ' menos' : ' más') + ' con la agenda seleccionada';
   const daysSaved = before - after;
-  const threshold = Math.floor((newTime - oldTime) / daysSaved) + 1;
-  el('detail').textContent = daysSaved + ' días menos de asistencia. ' +
-    (threshold > 0 ? 'El tiempo total baja a partir de ' + threshold + ' min de viaje diario.' :
-    'También se reduce la estancia en el hospital.');
+  const pid=el('person').value;
+  const daysText=daysSaved===0?'Mismos días de asistencia':Math.abs(daysSaved) +
+    (Math.abs(daysSaved)===1?' día':' días') + (daysSaved>0?' menos':' más') + ' de asistencia';
+  const dateText=pid==='all'?'':' · Inicio ' + selected.stats.d0[pid].split('-').reverse().join('/');
+  el('detail').textContent = daysText + dateText;
 }
 for (const id of ['baseline','person','travel']) el(id).addEventListener('input',render);
-render();
+if (data.frontier) (el('choices').children[1] ?? el('choices').firstElementChild).click();
+else render();
 </script>
 </body></html>

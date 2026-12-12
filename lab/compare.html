@@ -19,20 +19,34 @@
   #impact { font-weight:650; font-size:17px; margin:8px 0 0 }
   #detail { margin:4px 0 8px }
   .line b { white-space:nowrap }
+  #choices { display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:10px 0 }
+  button { font:inherit;font-weight:600;cursor:pointer;background:transparent;color:inherit;border:1px solid var(--border,#ced8df);border-radius:6px;padding:4px 0;display:grid;grid-template-rows:24px 48px 24px;align-items:center }
+  button i { width:48%;align-self:end;margin:auto auto 0;background:var(--chart-1,#327592);border-radius:3px 3px 0 0 }
+  button[aria-pressed=true] { border-color:var(--chart-2,#0e896d);background:color-mix(in srgb,var(--chart-2,#0e896d) 9%,transparent) }
+  button[aria-pressed=true] i {background:var(--chart-2,#0e896d)}
+  #trade {margin-bottom:18px}
+  #events {margin-top:5px;font-size:13px}
 </style>
 <body>
 <div class="sub">KAIROS · NEURO-RUTA 02 v2.1 · Datos sintéticos de Sant Pau</div>
-<h2>¿Cuánto tiempo recupera cada persona al agrupar las pruebas?</h2>
+<section id="trade" hidden>
+  <h2>Asistencia y fecha de inicio del tratamiento simulado</h2>
+  <div class="sub">Elige los días de asistencia de toda la cohorte. Las barras muestran cuántos días se desvían en total las diez fechas de inicio respecto a las preferidas.</div>
+  <div id="choices"></div>
+  <div id="events"></div>
+</section>
+<h2>Tiempo por participante</h2>
 <div class="tools">
   <select id="person" aria-label="Participante"><option value="all">Los diez participantes</option></select>
   <select id="baseline" aria-label="Plan de referencia">
+    <option value="compact">Agenda anterior de 148 días</option>
     <option value="greedy_timed">Primer hueco con horas ajustadas</option>
     <option value="greedy">Primer hueco</option>
   </select>
 </div>
 <div class="line"><span>Referencia</span><b id="refDays"></b></div>
 <div class="track"><div class="bar" id="reference"></div></div>
-<div class="line"><span>Agenda compacta</span><b id="newDays"></b></div>
+<div class="line"><span>Agenda seleccionada</span><b id="newDays"></b></div>
 <div class="track"><div class="bar" id="compact"></div></div>
 <div class="controls"><label for="travel">Viaje de ida y vuelta por día de asistencia</label><b id="minutes"></b></div>
 <input id="travel" type="range" min="0" max="180" step="1" value="0">
@@ -42,6 +56,25 @@
 <script>
 const data = /*DATA*/null;
 const el = id => document.getElementById(id);
+let selected = data.compact;
+if (data.frontier) {
+  el('trade').hidden = false;
+  const maximum = Math.max(...Object.values(data.frontier).map(p=>p.deviation),1);
+  for (const [days,plan] of Object.entries(data.frontier)) {
+    const b = document.createElement('button');
+    b.innerHTML = days + '<i></i><span>' + plan.deviation + '</span>';
+    b.querySelector('i').style.height = 46*plan.deviation/maximum + 'px';
+    b.setAttribute('aria-label', days + ' días de asistencia, desviación de ' + plan.deviation + ' días');
+    b.onclick = () => {
+      for (const other of el('choices').children) other.setAttribute('aria-pressed',String(other === b));
+      selected = plan;
+      render();
+    };
+    el('choices').append(b);
+  }
+} else {
+  el('baseline').options[0].remove();
+}
 for (const pid of Object.keys(data.compact.patients)) el('person').add(new Option(pid,pid));
 function read(plan) {
   const pid = el('person').value;
@@ -50,11 +83,17 @@ function read(plan) {
 }
 function duration(n) {
   const v = Math.abs(n);
-  return v >= 60 ? Math.floor(v/60) + ' h ' + v%60 + ' min' : v + ' min';
+  if (v < 60) return v + ' min';
+  return Math.floor(v/60) + ' h' + (v%60 ? ' ' + v%60 + ' min' : '');
 }
 function render() {
   const [before, oldTime] = read(data[el('baseline').value]);
-  const [after, newTime] = read(data.compact);
+  const [after, newTime] = read(selected);
+  if (selected.incidents) {
+    const [rm,consent,pet,report] = selected.incidents;
+    el('events').textContent = 'Cambios de cita por incidencia en toda la cohorte · RM ' + rm +
+      ' · Consentimiento ' + consent + ' · PET ' + pet + ' · Informe ' + report;
+  }
   const journey = Number(el('travel').value);
   const saving = oldTime - newTime + (before - after) * journey;
   const scale = 100 / Math.max(before,after);
@@ -64,14 +103,16 @@ function render() {
   el('newDays').textContent = after + ' días';
   el('minutes').textContent = journey + ' min';
   el('impact').textContent = saving === 0 ? 'Mismo tiempo total' :
-    duration(saving) + (saving > 0 ? ' menos' : ' más') + ' con la agenda compacta';
+    duration(saving) + (saving > 0 ? ' menos' : ' más') + ' con la agenda seleccionada';
   const daysSaved = before - after;
-  const threshold = Math.floor((newTime - oldTime) / daysSaved) + 1;
-  el('detail').textContent = daysSaved + ' días menos de asistencia. ' +
-    (threshold > 0 ? 'El tiempo total baja a partir de ' + threshold + ' min de viaje diario.' :
-    'También se reduce la estancia en el hospital.');
+  const pid=el('person').value;
+  const daysText=daysSaved===0?'Mismos días de asistencia':Math.abs(daysSaved) +
+    (Math.abs(daysSaved)===1?' día':' días') + (daysSaved>0?' menos':' más') + ' de asistencia';
+  const dateText=pid==='all'?'':' · Inicio ' + selected.stats.d0[pid].split('-').reverse().join('/');
+  el('detail').textContent = daysText + dateText;
 }
 for (const id of ['baseline','person','travel']) el(id).addEventListener('input',render);
-render();
+if (data.frontier) (el('choices').children[1] ?? el('choices').firstElementChild).click();
+else render();
 </script>
 </body></html>

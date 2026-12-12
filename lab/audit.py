@@ -42,12 +42,21 @@ def audit(plan, scenario="base", previous=()):
             if min(s.start, before[s.key].start) < db.cut(scenario):
                 check(s == before[s.key], "R10", s)
 
+    closed = {db.day(r["data"]) for r in db.read("tancaments")}
     free = defaultdict(list)
     for r in db.calendar:
         if r["status"] == "FREE" or (r["status"] == "RESERVED" and r["reference"] == cancelled):
             free[r["resource_id"], db.day(r["data"])].append(
                 (db.minute(r["inici"]), db.minute(r["fi"]))
             )
+    if cancelled:
+        original = db.fixed[cancelled]
+        for rid in original.resources:
+            intervals = free[rid, original.date]
+            intervals.sort()
+            for i in range(len(intervals) - 1, 0, -1):
+                if intervals[i - 1][1] == intervals[i][0]:
+                    intervals[i - 1 : i + 1] = [(intervals[i - 1][0], intervals[i][1])]
     occupied = defaultdict(list)
     daily = defaultdict(list)
     d0s = {}
@@ -85,6 +94,10 @@ def audit(plan, scenario="base", previous=()):
                 check(task["A08"].end <= task["A09"].start, "R05", label)
 
     for s in plan:
+        check(s.start >= 0 and s.date not in closed, "calendar", s)
+        if scenario == "E02" and s.pid == event["target_id"]:
+            original = db.fixed[cancelled]
+            check(s.end <= original.start or s.start >= original.end, "R10", s)
         daily[s.pid, s.date].append(s)
         weekday = db.when(s.date).isoweekday()
         windows = db.availability[s.pid, weekday]

@@ -4,8 +4,9 @@ import unittest
 
 import instance as db
 from audit import audit
+from bounds import frontier, lower_bounds
 from experiment import capacity_proofs
-from search import repair
+from search import Calendar, repair
 
 
 class ReplayTests(unittest.TestCase):
@@ -47,6 +48,34 @@ class ReplayTests(unittest.TestCase):
     def test_missing_tau(self):
         with self.assertRaisesRegex(ValueError, "SoA"):
             audit([s for s in self.base if s.key != ("P001", "S", "A07")])
+
+    def test_capacity_and_calendar_bounds(self):
+        bounds = lower_bounds()
+        self.assertEqual(
+            sum(sum(b["options"][0]["followup"].values()) for b in bounds.values()), 97
+        )
+        self.assertEqual(
+            list(frontier(bounds)), [(140, 11), (141, 8), (142, 6), (143, 4), (144, 3), (145, 2)]
+        )
+
+    def test_released_reservation_and_participant_absence(self):
+        original = db.fixed["AP001"]
+        windows = Calendar("E02").options(*original.key, [original.date])
+        blocks = [(l, r) for l, r, pair in windows if pair == original.resources]
+        # A consent ending at 09:00 can use the released 09:00–09:10 preparation time.
+        self.assertTrue(any(l <= original.start - 30 <= r for l, r in blocks))
+        self.assertFalse(any(l <= original.start - 29 <= r for l, r in blocks))
+        moved = self.modified(original.key, start=original.start - 30)
+        audit(moved, "E02", self.base)
+        with self.assertRaisesRegex(ValueError, "R10"):
+            audit(self.modified(original.key, start=original.start - 29), "E02", self.base)
+
+    def test_resource_change_same_time(self):
+        consent = db.fixed["AP001"]
+        event_base = self.modified(("P001", "S", "A08"), resources=("NEU02", "CON02"))
+        changed = [s._replace(start=s.start - 30) if s == consent else s for s in event_base]
+        stats = audit(changed, "E02", self.base)
+        self.assertEqual(stats["changed"], 2)
 
     def test_wrong_room(self):
         with self.assertRaisesRegex(ValueError, "R07"):

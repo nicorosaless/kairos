@@ -1,5 +1,6 @@
 """Create a self-contained research view of the measured synthetic schedules."""
 
+import hashlib
 import json
 from collections import defaultdict
 
@@ -23,5 +24,21 @@ def summarize(name):
 
 if __name__ == "__main__":
     plans = {name: summarize(name) for name in ("greedy", "greedy_timed", "compact")}
+    source = db.RESULTS / "frontier.json"
+    if source.exists():
+        report = json.loads(source.read_text())
+        plans["frontier"] = {}
+        for days, row in report["points"].items():
+            name = f"joint_{days}"
+            path = db.RESULTS / f"{name}.csv"
+            check(
+                hashlib.sha256(path.read_bytes()).hexdigest() == row["base"]["sha256"],
+                name,
+                "digest",
+            )
+            plan = summarize(name)
+            plan["deviation"] = row["base"]["deviation"]
+            plan["incidents"] = [row[event]["changed"] for event in ("E01", "E02", "E03", "E04")]
+            plans["frontier"][days] = plan
     template = (db.ROOT / "lab" / "compare.html").read_text()
     (db.RESULTS / "comparador.html").write_text(template.replace("/*DATA*/null", json.dumps(plans)))

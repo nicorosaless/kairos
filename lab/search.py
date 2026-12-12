@@ -24,12 +24,26 @@ class Calendar:
         cancelled = self.event.get("reference") if scenario in ("E01", "E02") else None
         self.locks = {s.key: s for ref, s in db.fixed.items() if ref != cancelled}
         self.free = defaultdict(list)
+        closed = {row["data"] for row in db.read("tancaments")}
         for row in db.calendar:
+            if row["data"] in closed:
+                continue
             if row["status"] == "FREE" or (
                 row["status"] == "RESERVED" and row["reference"] == cancelled
             ):
                 key = row["resource_id"], db.day(row["data"])
                 self.free[key].append((db.minute(row["inici"]), db.minute(row["fi"])))
+        if cancelled:
+            original = db.fixed[cancelled]
+            for rid in original.resources:
+                key = rid, original.date
+                merged = []
+                for left, right in sorted(self.free[key]):
+                    if merged and merged[-1][1] == left:
+                        merged[-1] = merged[-1][0], right
+                    else:
+                        merged.append((left, right))
+                self.free[key] = merged
         if scenario in ("E01", "E03"):
             key = self.event["target_id"], db.day(self.event["data_o_periode"])
             self.free[key] = exclude(
@@ -63,12 +77,16 @@ class Calendar:
                             start = max(d * db.DAY + max(opened, a, c), self.trigger)
                             last = d * db.DAY + min(closed, b - 10, e - 10) - duration
                             if start <= last:
-                                if self.scenario == "E02" and key == db.fixed["AP001"].key:
-                                    cancelled = db.fixed["AP001"].start
-                                    if start <= cancelled <= last:
-                                        if start < cancelled:
-                                            yield start, cancelled - 1, (resource, room)
-                                        start = cancelled + 1
+                                if self.scenario == "E02" and pid == self.event["target_id"]:
+                                    cancelled = db.fixed[self.event["reference"]]
+                                    if start < cancelled.end and last + duration > cancelled.start:
+                                        if start + duration <= cancelled.start:
+                                            yield (
+                                                start,
+                                                cancelled.start - duration,
+                                                (resource, room),
+                                            )
+                                        start = cancelled.end
                                 if start <= last:
                                     yield start, last, (resource, room)
 
@@ -157,8 +175,14 @@ def solve_visit(cal, pid, visit, d0, mode, old=(), upper=None):
         intervals.append(model.new_fixed_size_interval_var(days[a], 1, f"active_{a}"))
         if a in prior:
             move = model.new_bool_var(f"change_{a}")
-            model.add(starts[a] == prior[a].start).only_enforce_if(~move)
-            model.add(starts[a] != prior[a].start).only_enforce_if(move)
+            can_retain = any(
+                l <= prior[a].start <= r and pair == prior[a].resources for l, r, pair in options
+            )
+            if can_retain:
+                model.add(starts[a] == prior[a].start).only_enforce_if(~move)
+                model.add(starts[a] != prior[a].start).only_enforce_if(move)
+            else:
+                model.add(move == 1)
             changed.append(move)
 
     model.add_cumulative(
