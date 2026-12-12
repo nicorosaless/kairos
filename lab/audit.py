@@ -29,6 +29,10 @@ def audit(plan, scenario="base", previous=()):
     check(set(by_key) == expected, "SoA", sorted(expected.symmetric_difference(by_key))[:5])
     event = db.scenarios.get(scenario, {})
     cancelled = event.get("reference") if scenario in ("E01", "E02") else None
+    shock = scenario if isinstance(scenario, db.Shock) else None
+    if shock:
+        check(shock.kind in ("outage", "absence", "report"), "unknown shock", shock)
+        cancelled = shock.cancelled
     for ref, original in db.fixed.items():
         new = by_key[original.key]
         if ref == cancelled:
@@ -85,6 +89,8 @@ def audit(plan, scenario="base", previous=()):
                     delays = {"A03": 2, "A05": 1, "A06": 1}
                     if scenario == "E04" and pid == event["target_id"]:
                         delays["A05"] += 3
+                    if shock and shock.kind == "report" and pid == shock.target:
+                        delays["A05"] += shock.delay
                 elif visit in ("W8", "W16"):
                     delays = {"A05": 1}
                 for a, delay in delays.items():
@@ -95,6 +101,11 @@ def audit(plan, scenario="base", previous=()):
 
     for s in plan:
         check(s.start >= 0 and s.date not in closed, "calendar", s)
+        if shock and s.date == shock.date:
+            if shock.kind == "outage":
+                check(shock.target not in s.resources, "outage", s)
+            if shock.kind == "absence":
+                check(s.pid != shock.target, "absence", s)
         if scenario == "E02" and s.pid == event["target_id"]:
             original = db.fixed[cancelled]
             check(s.end <= original.start or s.start >= original.end, "R10", s)

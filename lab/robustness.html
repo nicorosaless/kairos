@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KAIROS · Robustez de la selección</title>
+<style>
+body{margin:0 auto;max-width:760px;font:14px/1.45 var(--font-sans,system-ui);color:var(--foreground,#132139);font-variant-numeric:tabular-nums}
+header,.legend{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-bottom:12px}
+select{font:inherit;color:inherit;background:transparent;cursor:pointer;border:1px solid var(--border,#bbb);border-radius:6px;padding:4px 6px}
+option{background:var(--background,white)}
+.row{display:grid;grid-template-columns:58px 1fr 85px 86px;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border,#ddd)}
+.row>:nth-child(n+3){text-align:right}
+small,footer,.legend{font-size:12px;color:var(--muted-foreground,#51627a)}
+.track{display:flex;height:18px;border-radius:4px;overflow:hidden}
+.unchanged{background:var(--chart-2,#15806e)}
+.direct{background:var(--chart-3,#619add)}
+.cohort{background:var(--chart-4,#ca8c28)}
+.INFEASIBLE{background:var(--destructive,#cf4357)}
+.UNKNOWN{background:var(--muted-foreground,#757880)}
+i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+p{margin:13px 0}
+.legend{margin-top:12px}
+@media(max-width:500px){.row{grid-template-columns:43px 1fr 62px 60px;gap:5px;font-size:13px}small{font-size:11px}}
+</style></head>
+<body>
+<header>
+<label>Incidencias <select id="profile">
+<option value="balanced">25 % de cada tipo</option>
+<option value="PET">70 % averías PET</option>
+<option value="RM">70 % averías RM</option>
+<option value="absence">70 % ausencias</option>
+<option value="report">70 % retrasos de informe</option>
+</select></label>
+<label>Aviso <select id="notice"><option value="0">El mismo día</option><option value="7">Hasta 7 días antes</option></select></label>
+</header>
+<strong>¿Se pueden mantener todas las citas de la visita basal?</strong>
+<div class="row"><small>Días por cohorte</small><small>Resultado ante una incidencia</small><small>Sin solución</small><small>Resuelto con ≤3 cambios</small></div>
+<div id="bars"></div>
+<div class="legend" id="legend"></div>
+<p id="detail" aria-live="polite"></p>
+<footer>143R es la alternativa diseñada con margen para reprogramar. Cada fila suma los días de asistencia de 10 participantes. El aviso anticipado se aplica a averías y ausencias. Los retrasos se conocen al vencer el plazo del informe.</footer>
+<script>
+const data=/*DATA*/null;
+const labels={unchanged:'Sin cambios',direct:'Solo afectados',cohort:'Reajuste de cohorte',INFEASIBLE:'Sin solución',UNKNOWN:'Sin determinar'};
+const el=id=>document.getElementById(id);
+const pct=x=>(100*x).toFixed(1).replace('.',',')+' %';
+function show(){
+  const rows=data.filter(x=>x.profile===el('profile').value&&x.notice===Number(el('notice').value));
+  el('bars').replaceChildren();el('legend').replaceChildren();
+  for(const key of Object.keys(labels)){
+    if(key==='UNKNOWN'&&!rows.some(x=>x.UNKNOWN))continue;
+    const label=document.createElement('span'),dot=document.createElement('i');
+    dot.className=key;label.append(dot,labels[key]);el('legend').append(label);
+  }
+  for(const x of rows){
+    const row=document.createElement('div');row.className='row';
+    row.innerHTML='<strong></strong><div class="track"></div><strong></strong><span></span>';
+    row.children[0].textContent=x.days;row.children[2].textContent=pct(x.INFEASIBLE);row.children[3].textContent=pct(x.within_three);
+    for(const key of Object.keys(labels)){
+      const bar=document.createElement('span');bar.className=key;bar.style.width=(100*x[key])+'%';
+      bar.title=labels[key]+' · '+pct(x[key]);bar.setAttribute('aria-label',bar.title);
+      row.children[1].append(bar);
+    }
+    el('bars').append(row);
+  }
+  const low=Math.min(...rows.map(x=>x.INFEASIBLE)),best=rows.find(x=>x.INFEASIBLE===low);
+  el('detail').textContent=rows.some(x=>x.UNKNOWN)?'Quedan casos sin determinar.':
+   'La agenda más corta con el menor riesgo es '+best.days+'. Su desviación acumulada respecto a las fechas basales preferidas es de '+best.deviation+' días.';
+}
+el('profile').onchange=el('notice').onchange=show;show();
+</script></body></html>

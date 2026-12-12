@@ -75,6 +75,38 @@ Si la agenda sigue en borrador, incorporar el segundo ensayo a la decisión inic
 
 El bloqueo original sigue siendo inviable. Los 10 PET amiloides y 4 tau de selección requieren 1.820 minutos. `results/capacity_E06_substitute.csv` recoge las 14 franjas disjuntas de la agenda de 141 días que habría que solicitar a otro equipo con sala propia. Mantener el resto de citas depende de disponer de ese par equivalente en el mismo edificio, con idénticos tiempos de traslado y de informe. Ningún recurso sustituto está confirmado. Este supuesto es independiente de las altas de E11.
 
+### Robustez de la selección ante una incidencia
+
+Para NEURO-RUTA con la basal y los seguimientos protegidos, proponemos **143R** como punto de partida. Es una agenda distinta de la anterior de 143 días-persona. Ambas tienen 478 actividades y 25.845 minutos de estancia. La original deja el PET tau de P008 para el 10 de marzo, día en que comienza su basal. Si PET cierra a las 08:00, la selección queda bloqueada. En 143R ese PET se programa el 24 de febrero. La desviación acumulada de las fechas basales preferidas aumenta de cuatro a cinco días.
+
+#### Experimento local
+
+Se enumeran las incidencias de una en una sobre las agendas originales. El periodo llega hasta el último día posible de selección, 19 de marzo de 2027. Se incluyen 14 días operativos de PET y 14 de RM con pérdida de equipo todo el día, 10 ausencias de jornada completa en la fecha del PET amiloide y 30 retrasos del informe de RM, de uno, tres o cinco días por persona. Las fechas de avería son idénticas para todas las agendas. Las ausencias e informes siguen la cita de cada participante.
+
+Las 38 averías y ausencias se prueban con aviso a las 08:00 del día afectado y siete días antes, limitado al inicio de la simulación. El retraso solo se conoce cuando vence el plazo de entrega del informe, a las 08:00 del día siguiente a la RM. Así se obtienen 106 casos por agenda. Las actividades iniciadas antes del aviso quedan fijas. Se intenta reparar primero la selección de los afectados y, si hace falta, la selección de toda la cohorte. Se minimizan cambios y luego desplazamiento temporal dentro del alcance elegido. Las soluciones conservan la basal completa y todos los seguimientos. Se mantienen los requisitos de validación humana.
+
+El escenario de referencia condiciona a que se produzca una incidencia y asigna un 25 % a cada familia, repartido uniformemente entre sus casos. El riesgo de no poder reparar es la suma de las probabilidades de los casos inviables. Cuatro perfiles adicionales asignan el 70 % a una familia y el 10 % a cada una de las otras tres. La enumeración da el valor exacto para estas distribuciones hipotéticas. La probabilidad de que ocurra una incidencia en Sant Pau sigue sin medir. El umbral de tres cambios ilustra la carga de coordinación y queda por validar.
+
+| Agenda | Desviación de D0 | Sin solución con aviso el mismo día | Con aviso anticipado | Resuelto con ≤3 cambios el mismo día |
+|---|---:|---:|---:|---:|
+| 140 | 11 | 20,83 % | 6,90 % | 68,10 % |
+| 141 | 8 | 9,64 % | 0 % | 78,21 % |
+| 142 | 6 | 3,57 % | 0 % | 81,79 % |
+| 143 | 4 | 1,79 % | 0 % | 78,93 % |
+| 143R | 5 | 0 % | 0 % | 87,86 % |
+| 144 | 3 | 0 % | 0 % | 86,07 % |
+| 145 | 2 | 0 % | 0 % | 82,50 % |
+
+En total, 742 evaluaciones produjeron 378 agendas intactas, 342 reparaciones óptimas dentro del alcance elegido y 22 inviabilidades con la basal fija. En 143R se conservó todo en 56 casos, se ajustó únicamente a los afectados directos en 34 y se reabrió la selección del grupo en 16. El peor caso por número de cambios fue la avería del PET del 3 de febrero. Hubo que cambiar siete citas de cuatro personas y la asistencia subió a 145 días-persona. La garantía de 143 días se refiere a la agenda inicial.
+
+#### Por qué 143 es el mínimo robusto de esta instancia
+
+Una avería de PET al inicio de la jornada en que está programado el tau obliga a buscar una fecha posterior. Si ya hay actividad basal ese día, la cita fija impide cerrar la selección a tiempo. Toda agenda robusta ante esos cierres cumple que el tau de selección se realiza en una fecha estrictamente anterior a cualquier actividad basal. Esta condición necesaria se añade a la relajación por fechas. El mínimo conjunto de selección y basal aumenta en un día para P001, P003 y P008, hasta 46 días-persona. Con los 97 de seguimiento, la frontera inferior de asistencia y desviación es **(143, 5), (144, 3), (145, 2)**.
+
+Para construir 143R se ensayaron órdenes de asignación y márgenes de cinco días entre PET amiloide y basal, y seis u ocho para la RM según la disponibilidad semanal. Al planificar a las personas con tau se buscó otra fecha candidata de PET. Esas heurísticas solo guían la construcción. La prueba de suficiencia consiste en reproducir las 106 incidencias y validar cada respuesta al minuto. Las agendas 143R, 144 y 145 alcanzan los tres puntos de la cota, lo que certifica la frontera para estos dos objetivos y este conjunto de incidencias.
+
+**Límites de la decisión.** Se ha diseñado y verificado sobre el mismo conjunto finito de casos sintéticos. Falta validar incidencias simultáneas, averías de varios días, restricciones adicionales de acompañantes y aceptación de las alternativas. En una prueba separada de capacidad, incorporar a las cinco personas de IMAGEN-PILOTO v1.0 con las citas de 143R protegidas exige 420 minutos extra de PET. La garantía de robustez de NEURO-RUTA no se extiende automáticamente al calendario combinado.
+
 ### Laboratorio inicial y referencias de comparación
 
 - En `lab/` hay un experimento de investigación con Python 3.12 y OR-Tools 9.14.6206. Lee los once CSV logísticos originales, programa toda la cohorte, simula E01–E04 y calcula dos pruebas de inviabilidad para E05–E06. El registro clínico de ejemplo pertenece a la vía complementaria.
@@ -94,6 +126,9 @@ uv run --no-project --python 3.12 --with ortools==9.14.6206 python lab/verify_fr
 uv run --no-project --python 3.12 --with ortools==9.14.6206 python lab/check_experiment.py -v
 uv run --no-project --python 3.12 --with ortools==9.14.6206 python lab/verify_capacity.py
 uv run --no-project --python 3.12 --with ortools==9.14.6206 python lab/check_capacity.py -v
+uv run --no-project --python 3.12 --with ortools==9.14.6206 python lab/robustness.py
+uv run --no-project --python 3.12 --with ortools==9.14.6206 python lab/robustness.py --verify-only
+uv run --no-project --python 3.12 --with ortools==9.14.6206 python lab/check_robustness.py -v
 python3 lab/audit.py results/E03.csv --scenario E03 --base results/compact.csv
 python3 lab/compare.py
 ```
@@ -101,6 +136,8 @@ python3 lab/compare.py
 La referencia temporal es 31/01/2027 00:00. AP001 y AP002 son las únicas confirmaciones de origen. La prueba inicial usa `compact.csv` y la ampliación usa `joint_140.csv` a `joint_145.csv`. Las agendas reparadas incluyen el sufijo de incidencia. `frontier.json` contiene las cotas y las huellas de las treinta agendas. El modo de verificación vuelve a calcular las cotas, comprueba los datos, las huellas y las agendas, y evita repetir la búsqueda al minuto. En el ejercicio se consideran ejecutadas según agenda las actividades que ya terminaron al ocurrir el evento. También se fija cualquier actividad iniciada. En un piloto hará falta un estado explícito de ejecución.
 
 La prueba multiensayo produce `results/capacidad.html`, `results/capacity.json` y los CSV por agenda, política y altas. El JSON vincula cada propuesta a su huella, la agenda inicial y la configuración. Las aperturas y los cambios requieren revisión antes de cualquier gestión externa. Usar solo los CSV referenciados en el informe vigente.
+
+La prueba de robustez genera `results/joint_143R.csv`, `results/robustness.json`, `results/robustness.csv` y `results/robustez.html`. El JSON conserva huellas, momento del aviso, alcance de reparación y citas cambiadas por caso. El modo `--verify-only` recalcula la cota y reconstruye las soluciones guardadas. Las pruebas vuelven a resolver las 22 inviabilidades. Con `--design-only` se reconstruye 143R y se reevalúan sus casos reutilizando los seis experimentos anteriores.
 
 ### Referencias iniciales reproducidas en CPU local y Colab
 

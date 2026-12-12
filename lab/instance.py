@@ -89,7 +89,34 @@ def required(pid, visit):
     return [r["activity_id"] for r in soa if r[visit] == "X" or (tau and r[visit] == "O")]
 
 
+class Shock(NamedTuple):
+    """Single synthetic disruption, with absolute notification time in minutes."""
+
+    kind: str
+    target: str
+    date: int
+    trigger: int
+    delay: int = 0
+
+    @property
+    def cancelled(self):
+        return next(
+            (
+                ref
+                for ref, s in fixed.items()
+                if s.date == self.date
+                and (
+                    (self.kind == "outage" and self.target in s.resources)
+                    or (self.kind == "absence" and self.target == s.pid)
+                )
+            ),
+            None,
+        )
+
+
 def cut(scenario):
+    if isinstance(scenario, Shock):
+        return scenario.trigger
     if scenario == "base":
         return 0
     stamp = datetime.fromisoformat(scenarios[scenario]["trigger_at"])

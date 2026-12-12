@@ -78,7 +78,15 @@ for row in db.calendar:
         free_dates[db.rooms[row["resource_id"]]["group_id"]].add(db.day(row["data"]))
 
 
-def patient_options(pid, followups):
+def protect_tau(model, days):
+    """Same-day PET loss must leave a later date before the fixed basal starts."""
+    if ("S", "A07") in days:
+        for (visit, _), day in days.items():
+            if visit == "B":
+                model.add(days["S", "A07"] < day)
+
+
+def patient_options(pid, followups, *, robust=False):
     row = db.people[pid]
     limit = int(row["max_min_actius_dia"])
     minutes = {v: sum(db.duration[a] for a in db.required(pid, v)) for v in db.visits}
@@ -93,6 +101,8 @@ def patient_options(pid, followups):
     for count in range(raw, max_count + 1):
         model = cp.CpModel()
         days, _ = activity_days(model, pid, relaxed_dates, count)
+        if robust:
+            protect_tau(model, days)
         deviation = model.new_int_var(0, max(abs(first - target), abs(last - target)), "deviation")
         model.add_abs_equality(deviation, days["B", "A09"] - target)
         model.minimize(deviation)
@@ -120,14 +130,14 @@ def patient_options(pid, followups):
     return {"capacity": raw, "excluded": excluded, "options": options}
 
 
-def lower_bounds():
+def lower_bounds(*, robust=False):
     # A person's follow-ups cannot share dates with other visits for the same D0.
     followups = list(db.visits)[2:]
     end = max(db.visits[v][1] for v in ("S", "B"))
     for v in followups:
         check(db.visits[v][0] > end, "overlapping window", v)
         end = db.visits[v][1]
-    return {pid: patient_options(pid, followups) for pid in db.people}
+    return {pid: patient_options(pid, followups, robust=robust) for pid in db.people}
 
 
 def frontier(bounds):

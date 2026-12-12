@@ -23,6 +23,9 @@ class Calendar:
         self.availability = db.availability if availability is None else availability
         self.event = db.scenarios.get(scenario, {})
         cancelled = self.event.get("reference") if scenario in ("E01", "E02") else None
+        self.shock = scenario if isinstance(scenario, db.Shock) else None
+        if self.shock:
+            cancelled = self.shock.cancelled
         self.locks = {s.key: s for ref, s in db.fixed.items() if ref != cancelled}
         self.free = defaultdict(list)
         closed = {row["data"] for row in db.read("tancaments")}
@@ -50,6 +53,8 @@ class Calendar:
             self.free[key] = exclude(
                 self.free[key], db.minute(self.event["inici"]), db.minute(self.event["fi"])
             )
+        if self.shock and self.shock.kind == "outage":
+            self.free[self.shock.target, self.shock.date] = []
         for s in retained:
             self.reserve(s)
         self.trigger = db.cut(scenario)
@@ -71,6 +76,13 @@ class Calendar:
         duration = db.duration[activity]
         pairs = list(product(*(db.members[group] for group in db.groups[activity])))
         for d in dates:
+            if (
+                self.shock
+                and self.shock.kind == "absence"
+                and pid == self.shock.target
+                and d == self.shock.date
+            ):
+                continue
             for opened, closed in self.availability.get((pid, db.when(d).isoweekday()), ()):
                 for resource, room in pairs:
                     for a, b in self.free[resource, d]:

@@ -5,7 +5,7 @@ from itertools import combinations
 
 import instance as db
 from audit import audit, check
-from bounds import activity_days, window
+from bounds import activity_days, protect_tau, window
 from ortools.sat.python import cp_model as cp
 from search import Calendar, tighten
 
@@ -69,7 +69,7 @@ def add_order(model, starts):
         model.add(starts[right] + db.duration[b] + back <= starts[left]).only_enforce_if(~order)
 
 
-def plan_block(cal, pid, block, count, d0=None, deviation=None, trace=None):
+def plan_block(cal, pid, block, count, d0=None, deviation=None, trace=None, *, robust=False):
     """Open S and B jointly, or one follow-up, with at most count attendance days."""
     model = cp.CpModel()
     if block == "initial":
@@ -79,6 +79,24 @@ def plan_block(cal, pid, block, count, d0=None, deviation=None, trace=None):
             return sorted({lo // db.DAY for lo, _, _ in options})
 
         days, indices = activity_days(model, pid, candidate_dates, count)
+        if robust:
+            protect_tau(model, days)
+            if ("S", "A07") in days:
+                reserve = model.new_int_var_from_domain(
+                    cp.Domain.from_values(candidate_dates(pid, "S", "A07")), "later PET"
+                )
+                model.add(reserve > days["S", "A07"])
+                model.add(reserve > days["S", "A06"])
+                for (visit, _), d in days.items():
+                    if visit == "B":
+                        model.add(reserve <= d)
+            # Heuristic buffers for a late MRI report and a lost imaging day.
+            mri_weekdays = {db.when(d).isoweekday() for d in candidate_dates(pid, "S", "A05")}
+            mri_buffer = 8 if len(mri_weekdays) == 1 else 6
+            for (v, _), d in days.items():
+                if v == "B":
+                    model.add(days["S", "A05"] + mri_buffer <= d)
+                    model.add(days["S", "A06"] + 5 <= d)
         if deviation is not None:
             target = db.day(db.people[pid]["d0_preferit"])
             model.add_linear_constraint(days["B", "A09"] - target, -deviation, deviation)
@@ -178,7 +196,7 @@ def plan_block(cal, pid, block, count, d0=None, deviation=None, trace=None):
     ]
 
 
-def construct(bounds, order, trace=None):
+def construct(bounds, order, trace=None, *, robust=False):
     cal = Calendar("base")
     plan = []
     for pid in order:
@@ -189,6 +207,7 @@ def construct(bounds, order, trace=None):
             bounds[pid]["initial"],
             deviation=bounds[pid]["deviation"],
             trace=trace,
+            robust=robust,
         )
         if slots is None:
             raise RuntimeError(f"{pid} initial: search incomplete")
@@ -223,9 +242,10 @@ def construct(bounds, order, trace=None):
     return tighten(plan)
 
 
-def repair_joint(base, scenario):
+def repair_joint(base, scenario, *, active=None):
     """Repair all selections at once, keeping the basal and later visits fixed."""
-    if scenario not in ("E01", "E02", "E03", "E04"):
+    shock = scenario if isinstance(scenario, db.Shock) else None
+    if not shock and scenario not in ("E01", "E02", "E03", "E04"):
         raise ValueError(f"Unsupported incident: {scenario}")
     audit(base)
     try:
@@ -236,7 +256,9 @@ def repair_joint(base, scenario):
         return list(base), {"status": "unchanged", "changed_lower_bound": 0}
 
     model = cp.CpModel()
-    cal = Calendar(scenario, [s for s in base if s.visit not in ("S", "B")])
+    if active is None:
+        active = set(db.people)
+    cal = Calendar(scenario, [s for s in base if s.pid not in active or s.visit not in ("S", "B")])
     occupancy = defaultdict(list)
     changed = []
     displacement = []
@@ -244,6 +266,8 @@ def repair_joint(base, scenario):
     anchors = {s.pid: s.date for s in base if s.visit == "B" and s.activity == "A09"}
     initial = [s for s in base if s.visit in ("S", "B")]
     for pid, anchor in anchors.items():
+        if pid not in active:
+            continue
         starts, days = {}, {}
         intervals, demands = [], []
         for s in initial:
@@ -256,6 +280,8 @@ def repair_joint(base, scenario):
             dates = range(max(0, anchor + low), anchor + high + 1)
             t, pairs = select_pair(model, cal, pid, key, dates, occupancy)
             if t is None:
+                if shock:
+                    return None, {"status": "INFEASIBLE", "empty_domain": s.key}
                 raise RuntimeError(f"No candidate for {s.key} in the repair neighborhood")
             starts[key] = t
             decisions[s.key] = t, pairs
@@ -279,6 +305,8 @@ def repair_joint(base, scenario):
         model.add_cumulative(intervals, demands, int(db.people[pid]["max_min_actius_dia"]))
         add_order(model, starts)
         extra = 3 if scenario == "E04" and pid == cal.event["target_id"] else 0
+        if shock and shock.kind == "report" and pid == shock.target:
+            extra = shock.delay
         for a, delay in (("A03", 2), ("A05", 1 + extra), ("A06", 1)):
             model.add(starts["S", "A08"] >= (days["S", a] + delay) * db.DAY + 480)
         if ("S", "A07") in days:
@@ -293,6 +321,8 @@ def repair_joint(base, scenario):
     solver.parameters.max_time_in_seconds = 6
     status = solver.solve(model)
     if status not in (cp.OPTIMAL, cp.FEASIBLE):
+        if shock and status in (cp.INFEASIBLE, cp.UNKNOWN):
+            return None, {"status": solver.status_name(status)}
         raise RuntimeError(f"Repair with fixed B: {solver.status_name(status)}")
     result = [s for s in base if s.key not in decisions]
     for key, (t, pairs) in decisions.items():
