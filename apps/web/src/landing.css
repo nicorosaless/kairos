@@ -1,0 +1,155 @@
+.landing {
+  background: #f4f2ef;
+  min-height: 100dvh;
+  color: #10100f;
+  padding: 0 6vw;
+}
+.landing > * {
+  max-width: 1180px;
+  margin: auto;
+}
+.landing nav,
+.landing footer {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  padding: 22px 0;
+  border-bottom: 1px solid #e1ddd6;
+}
+.landing .brand {
+  margin: 0 auto 0 0;
+  font-size: 27px;
+  padding: 0;
+}
+.landing .btn {
+  min-height: 46px;
+  padding: 0 22px;
+  font-size: 15px;
+}
+.landing .intro,
+.outcomes {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 6%;
+  align-items: center;
+  padding: 80px 0 62px;
+}
+.tile {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 12px;
+  background: #fdfcfc;
+  box-shadow: var(--shadow);
+}
+.landing h1 {
+  font-size: clamp(34px, 3.8vw, 54px);
+  line-height: 1.095;
+  font-weight: 510;
+  margin: 26px 0 32px;
+}
+.landing p {
+  font-size: clamp(16px, 1.45vw, 21px);
+  line-height: 1.55;
+  color: #45423e;
+}
+.landing .paper {
+  isolation: isolate;
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 24px;
+  background: white;
+  padding: 42px 10px;
+  box-shadow: 0 0 0 1px #0000000d;
+}
+.paper > svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.sample {
+  width: min(490px, 100%);
+  background: var(--paper);
+  border-radius: 20px;
+  box-shadow:
+    0 20px 50px #42301515,
+    0 0 0 1px #0001;
+  padding: 26px;
+}
+.week {
+  display: flex;
+  gap: 4px;
+  margin: 20px 0 12px;
+}
+.week button {
+  flex: 1;
+  background: #f4f1ed;
+  border-radius: 30px;
+  text-align: center;
+  padding: 8px 0;
+}
+.week button[aria-pressed='true'] {
+  background: black;
+  color: white;
+}
+.meeting,
+.sample a {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 10px 0;
+  border-top: var(--line);
+}
+.meeting span {
+  border-left: 3px solid #3d6b78;
+  padding-left: 12px;
+}
+.meeting span small {
+  display: block;
+}
+.meeting b {
+  margin-left: auto;
+  font-size: 12px;
+}
+.meeting time {
+  color: var(--secondary);
+}
+.sample a {
+  padding: 18px 0 0;
+  justify-content: space-between;
+  font-weight: 550;
+}
+.landing .outcomes {
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+}
+.outcomes h2 {
+  margin-top: 24px;
+  font-size: 32px;
+}
+.landing footer {
+  border-top: 1px solid #ded9d1;
+  border-bottom: 0;
+  justify-content: space-between;
+}
+@media (max-width: 740px) {
+  .landing .intro,
+  .landing .outcomes {
+    display: block;
+    padding: 36px 0;
+  }
+  .landing nav span {
+    display: none;
+  }
+  .landing .btn {
+    font-size: 13px;
+  }
+  .landing footer {
+    flex-direction: column;
+    gap: 8px;
+  }
+}

@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+sha256sum --quiet -c data.sha256
+for input in greedy.csv joint_140.csv joint_141.csv joint_143R.csv paired.json paired_5_robust.csv; do
+  if [[ ! -s results/$input ]]; then
+    echo "Falta results/$input. Consulta la preparació de dades de README.md." >&2
+    exit 1
+  fi
+done
+uv sync --frozen --python 3.12
+if [[ ! -d apps/web/node_modules || apps/web/package-lock.json -nt apps/web/node_modules/.package-lock.json ]]; then
+  npm ci --prefix apps/web --no-audit --no-fund
+fi
+npm run build --prefix apps/web
+exec .venv/bin/python -m uvicorn apps.api.main:app --host 127.0.0.1 --port "${KAIROS_PORT:-8766}"
