@@ -18,8 +18,9 @@ def exclude(windows, start, end):
 
 
 class Calendar:
-    def __init__(self, scenario, retained=()):
+    def __init__(self, scenario, retained=(), *, availability=None):
         self.scenario = scenario
+        self.availability = db.availability if availability is None else availability
         self.event = db.scenarios.get(scenario, {})
         cancelled = self.event.get("reference") if scenario in ("E01", "E02") else None
         self.locks = {s.key: s for ref, s in db.fixed.items() if ref != cancelled}
@@ -70,7 +71,7 @@ class Calendar:
         duration = db.duration[activity]
         pairs = list(product(*(db.members[group] for group in db.groups[activity])))
         for d in dates:
-            for opened, closed in db.availability[pid, db.when(d).isoweekday()]:
+            for opened, closed in self.availability.get((pid, db.when(d).isoweekday()), ()):
                 for resource, room in pairs:
                     for a, b in self.free[resource, d]:
                         for c, e in self.free[room, d]:

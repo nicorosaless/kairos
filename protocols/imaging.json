@@ -1,0 +1,25 @@
+{
+  "study": "IMAGEN-PILOTO",
+  "version": "1.0",
+  "synthetic": true,
+  "origin": "2027-02-01",
+  "participants": ["P001", "P002", "P003", "P004", "P005"],
+  "weekdays": [1, 2, 3, 4, 5],
+  "hours": ["08:00", "15:00"],
+  "visits": [
+    {"id": "C", "activity": "A01", "window": [0, 7]},
+    {"id": "M", "activity": "A05", "window": [1, 17], "after_days": 1},
+    {"id": "P", "activity": "A06", "window": [2, 25], "after_days": 1},
+    {"id": "R", "activity": "A02", "window": [3, 39], "after_days": 1},
+    {"id": "F", "activity": "A04", "window": [10, 60], "after_days": 7}
+  ],
+  "amendment": {"version": "1.1", "visit": "P", "extend_days": 7},
+  "pet_policy": {
+    "team": "PET01",
+    "room": "PET_SALA",
+    "extend_from": "14:00",
+    "extend_until": "15:00",
+    "additional_weekdays": [1, 2, 4],
+    "additional_hours": ["08:00", "14:00"]
+  }
+}

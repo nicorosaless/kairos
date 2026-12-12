@@ -39,7 +39,7 @@ def certify(plan, target):
     check((metrics["days"], deviation_days(metrics)) == target, "unmatched lower bound", target)
 
 
-def run(verify_only=False):
+def check_inputs():
     for line in (db.ROOT / "data.sha256").read_text().splitlines():
         expected, name = line.split()
         check(
@@ -47,6 +47,10 @@ def run(verify_only=False):
             "input changed",
             name,
         )
+
+
+def run(verify_only=False):
+    check_inputs()
     bounds = lower_bounds()
     budgets = frontier(bounds)
     if verify_only:

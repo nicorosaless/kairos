@@ -46,6 +46,35 @@ La revisión de Neon 4 high prioriza confirmar la visibilidad de las agendas ext
 
 En E03, sobre la agenda de 140 días, se trasladan los PET de P001 y P002 del 3 al 5 de febrero. Los de P003 y P004 pasan del día 5 al 19 y al 17, respectivamente. Cambian cuatro citas, el total pasa a 141 días-persona y el cálculo local tardó 2,64 s. La misma avería sobre la agenda de 145 días obliga a revisar más compromisos. Para comparar algoritmos se debe congelar primero la misma agenda de origen.
 
+### Capacidad inversa y cruce de ensayos · E09 y E11
+
+La pregunta de coordinación es cuántos participantes nuevos caben con la agenda de hoy y qué habría que negociar para admitir al siguiente. En la agenda de 141 días-persona, respetando las 478 citas, **caben dos sin ampliar PET**. La tercera y cuarta alta cuestan 30 minutos adicionales cada una. La quinta exige otros 130. Un hueco de 100 minutos libres al final de la mañana se convierte en un PET completo con media hora más. Agotadas esas oportunidades, hay que abrir una sesión completa.
+
+El segundo ensayo **IMAGEN-PILOTO** es una hipótesis del equipo, configurada en `protocols/imaging.json`. Cinco personas con igual disponibilidad de lunes a viernes de 08:00 a 15:00 deben completar consentimiento, RM, PET amiloide, revisión y evaluación neuropsicológica en días diferentes. La ventana PET v1.0 va del 3 al 26 de febrero de 2027. La v1.1 es un escenario separado con siete días más. Cada CSV conserva estudio y versión. Los códigos de persona se repiten entre ensayos deliberadamente. Suponemos personas distintas y recursos físicos comunes. La incorporación de pacientes que participen en varios estudios requiere resolver su identidad con el hospital.
+
+| Política sobre la agenda de 141 días | Minutos extra para 1, 2, 3, 4 y 5 altas | Propuesta para 5 altas |
+|---|---|---|
+| Conservar todas las citas | 0 · 0 · 30 · 60 · 190 | Ampliar el 19 y 24 de febrero de 14:00 a 14:30 y abrir el 23 de 08:00 a 10:10 |
+| Ajustar horas de PET el mismo día | 0 · 0 · 30 · 60 · 90 | Adelantar P004 el 5 de febrero de 11:50 a 10:10. Ampliar el 5, 19 y 24 de 14:00 a 14:30 |
+| Reubicar PET amiloides aislados con horario ordinario | 0 · 0 · 0 · 0 · 0 | Cambiar P007 del 17/02 al 03/03, P008 del 26/02 al 05/03 y P010 del 26/02 al 12/03 |
+| Conservar citas bajo la hipotética v1.1 | 0 · 0 · 0 · 0 · 30 | Ampliar el 24 de febrero de 14:00 a 14:30. Los dos últimos PET del segundo ensayo pasan a marzo |
+
+Son ejemplos óptimos dentro de cada política. Puede haber empates. Las cuatro agendas tienen 503 actividades y mantienen los días de asistencia, las fechas basales y la estancia total de NEURO-RUTA. Cambiar fechas reduce el margen para imprevistos antes de la revisión. Para P007 quedan tres días naturales entre PET y revisión, frente a diecinueve antes. Confirmar con coordinación el margen mínimo operativo, la disponibilidad de las familias y quién puede autorizar las ampliaciones de equipo, personal y sala. La versión de protocolo se elige explícitamente antes de resolver.
+
+Si la agenda sigue en borrador, incorporar el segundo ensayo a la decisión inicial. Con las cinco altas de v1.0 y las citas propias de cada borrador protegidas, los mínimos de PET extra para las agendas de 140 a 145 días-persona son **30, 190, 60, 540, 420 y 565 minutos**. La de 140 permite pedir solo media hora el 26 de febrero, de 14:00 a 14:30. El D0 de P001 se aleja tres días de su preferencia. Estos costes corresponden a seis agendas concretas. Pueden existir otras con los mismos días y desviación que dejen más huecos. Cambiar de borrador tras confirmar citas requeriría evaluar todos los cambios entre agendas.
+
+#### Cómo se demuestra cada mínimo
+
+1. En cada fecha y para cada número posible de PET nuevos, CP-SAT calcula el horario de menor ampliación simultánea de PET01 y PET_SALA. Cada uso ocupa 120 minutos más 10 de preparación. Solo se permite prolongar desde las 14:00 hasta las 15:00 una sesión libre hasta las 14:00, o proponer una sesión desde las 08:00 hasta como máximo las 14:00 en lunes, martes o jueves sin agenda previa. Se excluyen cierres y ocupaciones. Son supuestos de negociación. Los minutos se cuentan una vez para el par y no representan coste económico.
+2. Si se permite retocar horas, el PET de selección original sigue dentro del horario ordinario y conserva fecha, recursos y orden respecto a otras actividades de esa persona. El resto de sus citas queda fijo. Para el segundo estudio las demás visitas dependen del día del PET y no de la hora, por lo que basta conservar el mejor patrón por fecha y cantidad.
+3. La programación dinámica combina patrones ignorando las otras visitas para obtener una cota inferior. El modelo conjunto selecciona a lo sumo un patrón por fecha y asigna las demás pruebas con recursos compartidos y precedencias. Minimiza por orden minutos adicionales, citas modificadas, fechas de apertura y desplazamiento absoluto en minutos. Los 90 casos con aperturas permitidas alcanzan la cota. Elegir arbitrariamente un empate en el primer paso puede impedir la RM previa.
+4. En la variante sin aperturas, se resuelven conjuntamente todos los PET nuevos y los amiloides de selección que eran la única cita de la persona en ese día. Solo se pueden trasladar a otro día vacío permitido entre consentimiento y revisión. Se minimizan citas trasladadas y luego días totales de desplazamiento. Para la agenda de 141, febrero ofrece como máximo 14 PET ordinarios, de los que 12 ya están ocupados. Con cinco altas hay que liberar al menos tres. El plan alcanza ese límite.
+5. Se resolvieron 120 casos en CPU local con un hilo. Hubo 109 óptimos y 11 inviables, todos estos últimos bajo la política de reubicación sin aperturas. Un límite de cálculo interrumpe el experimento sin etiquetarlo como inviabilidad. El auditor vuelve a leer los CSV, comprueba los protocolos por separado y cruza todas las ocupaciones con preparación incluida. El modelo actual cubre un calendario PET continuo por día, un par de recursos y una secuencia lineal por participante nuevo. Las reglas de NEURO-RUTA todavía tienen lógica específica en Python.
+
+#### Cierre total E06
+
+El bloqueo original sigue siendo inviable. Los 10 PET amiloides y 4 tau de selección requieren 1.820 minutos. `results/capacity_E06_substitute.csv` recoge las 14 franjas disjuntas de la agenda de 141 días que habría que solicitar a otro equipo con sala propia. Mantener el resto de citas depende de disponer de ese par equivalente en el mismo edificio, con idénticos tiempos de traslado y de informe. Ningún recurso sustituto está confirmado. Este supuesto es independiente de las altas de E11.
+
 ### Laboratorio inicial y referencias de comparación
 
 - En `lab/` hay un experimento de investigación con Python 3.12 y OR-Tools 9.14.6206. Lee los once CSV logísticos originales, programa toda la cohorte, simula E01–E04 y calcula dos pruebas de inviabilidad para E05–E06. El registro clínico de ejemplo pertenece a la vía complementaria.
@@ -63,11 +92,15 @@ uv run --no-project --python 3.12 --with ortools==9.14.6206 python lab/experimen
 uv run --no-project --python 3.12 --with ortools==9.14.6206 python lab/verify_frontier.py
 uv run --no-project --python 3.12 --with ortools==9.14.6206 python lab/verify_frontier.py --verify-only
 uv run --no-project --python 3.12 --with ortools==9.14.6206 python lab/check_experiment.py -v
+uv run --no-project --python 3.12 --with ortools==9.14.6206 python lab/verify_capacity.py
+uv run --no-project --python 3.12 --with ortools==9.14.6206 python lab/check_capacity.py -v
 python3 lab/audit.py results/E03.csv --scenario E03 --base results/compact.csv
 python3 lab/compare.py
 ```
 
 La referencia temporal es 31/01/2027 00:00. AP001 y AP002 son las únicas confirmaciones de origen. La prueba inicial usa `compact.csv` y la ampliación usa `joint_140.csv` a `joint_145.csv`. Las agendas reparadas incluyen el sufijo de incidencia. `frontier.json` contiene las cotas y las huellas de las treinta agendas. El modo de verificación vuelve a calcular las cotas, comprueba los datos, las huellas y las agendas, y evita repetir la búsqueda al minuto. En el ejercicio se consideran ejecutadas según agenda las actividades que ya terminaron al ocurrir el evento. También se fija cualquier actividad iniciada. En un piloto hará falta un estado explícito de ejecución.
+
+La prueba multiensayo produce `results/capacidad.html`, `results/capacity.json` y los CSV por agenda, política y altas. El JSON vincula cada propuesta a su huella, la agenda inicial y la configuración. Las aperturas y los cambios requieren revisión antes de cualquier gestión externa. Usar solo los CSV referenciados en el informe vigente.
 
 ### Referencias iniciales reproducidas en CPU local y Colab
 
@@ -120,7 +153,7 @@ Si la disponibilidad externa es desconocida, la primera versión para el piloto 
 
 - Extraer las reglas particulares de NEURO-RUTA que ahora están en Python a tipos parametrizados. Cada regla lleva ID, versión efectiva, fuente, parámetros, estado de confirmación y responsable. Añadir un ejemplo válido y otro que viole exactamente esa regla.
 - Usar las claves estudio, versión, participante, visita y actividad. Separar identidad de recurso de su pertenencia al estudio. Conservar instantáneas de agenda, fecha de corte y origen de las reservas.
-- Implementar E11 con un segundo protocolo ficticio pequeño, ventanas distintas y el mismo equipo PET. Probar conflicto cruzado, recurso alternativo y una enmienda que invalide únicamente propuestas futuras. Aceptación al añadir el segundo estudio por configuración y detectar una colisión real entre estudios.
+- Extender la prueba E11 ya realizada a protocolos ramificados, disponibilidades individuales, recursos alternativos y una enmienda con fecha de efecto que invalide únicamente propuestas futuras.
 - Endurecer el evaluador contra duplicados, datos ausentes y cambios de esquema. Separar plan completo, plan parcial con pendientes enumerados, entrada incompleta, inviabilidad demostrada y búsqueda interrumpida. El validador bloquea toda propuesta con infracciones.
 
 ### 3 · Optimización, robustez y coste de capacidad
@@ -128,7 +161,7 @@ Si la disponibilidad externa es desconocida, la primera versión para el piloto 
 - Usar la solución verificada como punto de partida. Para cada incidencia, fijar completadas y recursos externos. Abrir la visita afectada y después visitas que ocupan el mismo recurso dentro de la ventana. Ampliar la vecindad de búsqueda en iteraciones hasta agotar el presupuesto. Conservar el mejor plan válido encontrado.
 - Probar una formulación conjunta con D0 variable, calendario compartido y elección explícita del par de recursos. Comparar contra primer hueco, primer hueco reajustado y descomposición actual con iguales entradas y presupuesto. Registrar estado, cota y motivo de parada por objetivo. Validar después de cada mejora.
 - Exigir reglas duras, maximizar cobertura de visitas completas si la cobertura total es imposible y escalar las excepciones. En el conjunto factible minimizar cambios confirmados, días, carga de la peor persona, espera y desviación de D0. Confirmar el orden con el hospital y producir alternativas no dominadas variando presupuestos de días y cambios.
-- Para saturación, generar franjas extraordinarias hipotéticas de equipo y sala, minimizar aperturas y volver a validar. Para cada alternativa mostrar el recurso, fecha, duraciones, participantes recuperados y quién debe autorizar. Una cota de minutos no garantiza que las franjas encajen.
+- Para saturación, contrastar las franjas calculadas con las reglas de apertura del servicio. Incorporar el coste fijo por sesión, el margen mínimo antes de revisión y el responsable que debe autorizar.
 - Evaluar con incidencias independientes y simulaciones adicionales claramente etiquetadas. El benchmark posterior en MN5 paralelizará combinaciones de tamaño, semilla, método y presupuesto por CPU. Preservar datos, versión de OR-Tools, semilla, hash, número de hilos, tiempo y métricas por persona. Separar escalado con capacidad fija de escalado proporcional. Probar primero una sola réplica offline en nodo GPP cuando llegue el acceso.
 
 ### 4 · Demostración operativa y validación humana
