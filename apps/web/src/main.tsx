@@ -10,7 +10,6 @@ import {
   ChartNoAxesColumn,
   ChevronRight,
   Download,
-  FileText,
   FlaskConical,
   History,
   Inbox,
@@ -36,6 +35,7 @@ import {
   stamp,
   task,
   who,
+  type ScheduleError,
   type Catalog,
   type EventSpec,
   type Proposal,
@@ -45,7 +45,10 @@ import {
 import { AgendaList } from './AgendaList'
 import { Calendar as Timeline } from './Calendar'
 import { Directory } from './Directory'
-import { Changes, Incident, Metrics, Review, Today } from './Panels'
+import { Changes, Incident, Review, Shortfall, Today } from './Panels'
+import { Metrics } from './Metrics'
+import { Impact } from './Impact'
+import { Calls } from './Calls'
 import { Landing } from './Landing'
 
 const pages = {
@@ -113,7 +116,10 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
   const [modal, open] = useState<Modal>(null)
   const [collapsed, collapse] = useState(false)
   const [day, setDay] = useState(1)
-  const [asList, setList] = useState(false)
+  const [view, setView] = useState<'impact' | 'timeline' | 'list'>('timeline')
+  const [reviewCollapsed, setReviewCollapsed] = useState(true)
+  const [receipt, setReceipt] = useState<string>()
+  const asList = view === 'list'
   const Calendar = asList ? AgendaList : Timeline
   const [slot, pick] = useState<Slot>()
   const [seed, configure] = useState<EventSpec>(example)
@@ -122,7 +128,7 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
   const [busy, working] = useState(false)
   const [query, search] = useState('')
   const [message, notify] = useState('')
-  const [error, setError] = useState('')
+  const [error, setError] = useState<ScheduleError>()
   const [sims, save] = useState<Proposal[]>([])
   const { agenda, revision, pending, history } = state
   const { slots } = agenda
@@ -146,15 +152,17 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
   function navigate(next: Page) {
     setPage(next)
     setProposal(undefined)
+    setReceipt(undefined)
+    if (view === 'impact') setView('timeline')
     open(null)
-    setError('')
+    setError(undefined)
   }
   function calendar(d: number) {
     setDay(d)
     navigate('calendar')
   }
   function showModal(m: Modal) {
-    setError('')
+    setError(undefined)
     open(m)
   }
   function select(s: Slot) {
@@ -166,30 +174,39 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
     showModal(simulation ? 'simulate' : event.kind === 'amend' ? 'amend' : 'incident')
   }
   function review(p: Proposal) {
+    const index = p.selected ?? 0
     const first =
-      p.options[0]?.changes.find((c) => p.affected.includes(c.before.id))?.before ??
-      p.options[0]?.changes[0]?.before
-    setList(false)
+      p.options[index]?.changes.find((c) => p.affected.includes(c.before.id))?.before ??
+      p.options[index]?.changes[0]?.before
     calendar(first ? Math.floor(first.start / 1440) : p.request?.day || 1)
-    choose(0)
+    setView(p.options[index]?.changes.length ? 'impact' : 'timeline')
+    setReviewCollapsed(true)
+    choose(index)
     setProposal(p)
   }
   async function action(fn: () => Promise<void>) {
     if (busy) return
     working(true)
-    setError('')
+    setError(undefined)
     try {
       await fn()
     } catch (err) {
-      setError((err as Error).message)
+      setError(err as ScheduleError)
       await client.invalidateQueries({ queryKey: ['state'] })
     } finally {
       working(false)
     }
   }
-  function calculate(event: EventSpec, simulation = false) {
+  function calculate(event: EventSpec, simulation = false, selection?: string) {
     action(async () => {
-      const p = await api<Proposal>(simulation ? 'simulate' : 'proposals', { ...event, revision })
+      const p = await api<Proposal>(
+        simulation
+          ? 'simulate'
+          : selection
+            ? 'proposals?selection=' + encodeURIComponent(selection)
+            : 'proposals',
+        { ...event, revision },
+      )
       if (simulation) save((prev) => [{ ...p, revision }, ...prev])
       else await client.invalidateQueries({ queryKey: ['state'] })
       review(p)
@@ -200,6 +217,11 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
       const next = await api<Snapshot>('proposals/' + proposal?.id + '/decision', { choice: n, reason })
       client.setQueryData(['state'], next)
       setProposal(undefined)
+      if (view === 'impact') setView('timeline')
+      if (n !== null && next.history[0].proposal.options[n].changes.length) {
+        setPage('history')
+        setReceipt(next.history[0].id)
+      }
       notify(n === null ? 'Proposta rebutjada' : 'Agenda actualitzada · Canvis registrats')
     })
   }
@@ -230,17 +252,26 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
     .sort((a, b) => a.start - b.start)
     .slice(0, 40)
   const option = proposal?.options[choice]
+  const compact = proposal ? reviewCollapsed : collapsed
+  function focusDay(d: number) {
+    setDay(d)
+    setView('timeline')
+  }
+  function closeReview() {
+    setProposal(undefined)
+    if (view === 'impact') setView('timeline')
+  }
   const block = (resource: string, d: number) => incident({ kind: 'block', day: d, resource, length: 1 })
   const err = error && (
     <div className="error" role="alert">
-      {error}
-      <button aria-label="Tanca l’avís" className="icon" onClick={() => setError('')}>
+      {error.deficits?.length ? <Shortfall findings={error.deficits} /> : error.message}
+      <button aria-label="Tanca l’avís" className="icon" onClick={() => setError(undefined)}>
         <X />
       </button>
     </div>
   )
   return (
-    <div className={'shell ' + (collapsed ? 'compact' : '')}>
+    <div className={'shell ' + (compact ? 'compact' : '')}>
       <aside className="sidebar">
         <div className="brand">
           <Logo />
@@ -298,7 +329,7 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
           <button
             className="icon"
             aria-label="Alterna la barra lateral"
-            onClick={() => collapse(!collapsed)}
+            onClick={() => (proposal ? setReviewCollapsed(!compact) : collapse(!compact))}
           >
             <PanelLeft />
           </button>
@@ -308,9 +339,31 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
           <b>{pages[page][0]}</b>
           <span className="spacer" />
           {page === 'calendar' ? (
-            <button className="btn" onClick={() => setList(!asList)}>
-              {asList ? 'Cronologia' : 'Llista'}
-            </button>
+            <div className="seg display-modes" aria-label="Vista de l’agenda">
+              {!!option?.changes.length && (
+                <button
+                  className={view === 'impact' ? 'on' : ''}
+                  aria-pressed={view === 'impact'}
+                  onClick={() => setView('impact')}
+                >
+                  Impacte
+                </button>
+              )}
+              <button
+                className={view === 'timeline' ? 'on' : ''}
+                aria-pressed={view === 'timeline'}
+                onClick={() => setView('timeline')}
+              >
+                Cronologia
+              </button>
+              <button
+                className={asList ? 'on' : ''}
+                aria-pressed={asList}
+                onClick={() => setView('list')}
+              >
+                Llista
+              </button>
+            </div>
           ) : (
             <span className="demo">Demo · Dades sintètiques</span>
           )}
@@ -339,7 +392,10 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
                 sim={sample}
               />
             )}
-            {page === 'calendar' && (
+            {page === 'calendar' && view === 'impact' && proposal && option && (
+              <Impact proposal={proposal} index={choice} onDay={focusDay} />
+            )}
+            {page === 'calendar' && view !== 'impact' && (
               <Calendar
                 slots={slots}
                 proposed={option?.agenda.slots ?? null}
@@ -352,18 +408,8 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
             )}
             {(page === 'participants' || page === 'studies' || page === 'resources') && (
               <>
-                {page === 'studies' && (
-                  <div className="subbar">
-                    <small>IMAGEN-PILOTO · v{agenda.version}</small>
-                    <button
-                      className="btn"
-                      onClick={() => incident({ kind: 'amend', visit: 'P', window: agenda.windows.P })}
-                    >
-                      <FileText /> Edita les finestres
-                    </button>
-                  </div>
-                )}
                 <Directory
+                  onAmend={() => incident({ kind: 'amend', visit: 'P', window: agenda.windows.P })}
                   view={page}
                   slots={slots}
                   catalog={activeCatalog}
@@ -445,7 +491,7 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
                 <h1>Historial de decisions</h1>
                 {!history.length && <p>Les decisions de la unitat apareixeran aquí.</p>}
                 {history.map((h) => (
-                  <details className="record" key={h.id}>
+                  <details className="record" key={h.id} open={receipt === h.id || undefined}>
                     <summary>
                       <span className="tag">{h.choice === null ? 'Rebutjada' : 'Aprovada'}</span>{' '}
                       {h.title} <small>{new Date(h.at).toLocaleString('ca-ES')}</small>
@@ -453,7 +499,10 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
                     <p>
                       {h.reason} · Versió {h.revision}
                     </p>
-                    <Changes proposal={h.proposal} index={h.choice ?? 0} />
+                    {h.choice !== null && (
+                      <Calls proposal={h.proposal} index={h.choice} current={h.revision === revision} />
+                    )}
+                    <Changes proposal={h.proposal} index={h.choice ?? h.proposal.selected ?? 0} />
                   </details>
                 ))}
               </section>
@@ -476,6 +525,7 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
                   <span>Importa i valida una agenda</span>
                   <input
                     type="file"
+                    className="file-control"
                     accept=".csv"
                     onChange={async (e) => {
                       const f = e.target.files?.[0]
@@ -504,10 +554,11 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
               p={proposal}
               index={choice}
               setIndex={choose}
-              focus={setDay}
+              focus={focusDay}
+              impactView={view === 'impact'}
               decide={decide}
-              convert={() => calculate(proposal.request)}
-              close={() => setProposal(undefined)}
+              convert={() => calculate(proposal.request, false, option?.fingerprint)}
+              close={closeReview}
               others={Math.max(0, pending.length - 1)}
             />
           )}
@@ -518,7 +569,7 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
         onOpenChange={(v) => {
           if (!v && !busy) {
             open(null)
-            setError('')
+            setError(undefined)
           }
         }}
       >
@@ -602,14 +653,21 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
                 </div>
               </>
             )}
+            {error?.deficits?.length ? (
+              <button className="btn" onClick={() => setError(undefined)}>
+                Revisa la incidència
+              </button>
+            ) : null}
             {(modal === 'incident' || modal === 'simulate' || modal === 'amend') && (
-              <Incident
-                state={state}
-                catalog={catalog}
-                seed={seed}
-                simulation={modal === 'simulate'}
-                run={(e) => calculate(e, modal === 'simulate')}
-              />
+              <div hidden={!!error?.deficits?.length}>
+                <Incident
+                  state={state}
+                  catalog={catalog}
+                  seed={seed}
+                  simulation={modal === 'simulate'}
+                  run={(e) => calculate(e, modal === 'simulate')}
+                />
+              </div>
             )}
             {modal === 'reset' && (
               <>

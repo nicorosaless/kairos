@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 sha256sum --quiet -c data.sha256
-for input in greedy.csv joint_140.csv joint_141.csv joint_143R.csv paired.json paired_5_robust.csv; do
+for input in greedy.csv joint_140.csv joint_141.csv joint_143R.csv paired.json robustness.json paired_5_robust.csv; do
   if [[ ! -s results/$input ]]; then
     echo "Falta results/$input. Consulta la preparació de dades de README.md." >&2
     exit 1

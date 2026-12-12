@@ -20,8 +20,22 @@ export type Catalog = {
   soa: Rows
   blocks?: Agenda['blocks']
   imaging: { version: string; visits: { id: string; window: [number, number] }[] }
-  measures: { name: string; days: number; presence_min: number; waiting_min: number }[]
-  capacity: { n: number; nominal: number; robust: number; cases: number }[]
+  measures: {
+    name: string
+    activities: number
+    days: number
+    presence_min: number
+    waiting_min: number
+    covered?: number
+    cases?: number
+  }[]
+  capacity: {
+    n: number
+    nominal: number
+    robust: number
+    cases: number
+    openings: { day: number; start: number; end: number; reserve: boolean }[]
+  }[]
 }
 export type Agenda = {
   slots: Slot[]
@@ -40,7 +54,27 @@ export type EventSpec = {
   window?: [number, number]
 }
 export type Change = { before: Slot; after: Slot }
+export type Deficit = {
+  scope: string
+  resources: string
+  period: string
+  details: string
+  demand: number
+  usable: number
+  deficit: number
+  request: string
+}
+export class ScheduleError extends Error {
+  constructor(
+    message: string,
+    readonly deficits?: Deficit[],
+  ) {
+    super(message)
+  }
+}
 export type Proposal = {
+  deficits?: Deficit[]
+  selected?: number
   id?: string
   revision?: number
   request: EventSpec
@@ -50,6 +84,7 @@ export type Proposal = {
   seconds: number
   options: {
     agenda: Agenda
+    fingerprint?: string
     status: string
     changes: Change[]
     days: Record<string, number>
@@ -83,7 +118,7 @@ export const stamp = (t: number) =>
     .join('/') +
   ' · ' +
   clock(t)
-export const who = (s: Slot) => (s.study.startsWith('NEURO') ? 'NEURO' : 'IMATGE') + ' ' + s.pid
+export const who = (s: Slot) => (s.study.startsWith('NEURO') ? 'NEURO' : 'IMAGEN') + ' ' + s.pid
 export const task = (s: Slot) =>
   [
     '',
@@ -106,8 +141,11 @@ export async function api<T>(url: string, body?: unknown): Promise<T> {
       : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) },
   )
   if (!res.ok) {
-    const detail = (await res.json().catch(() => ({}))).detail
-    throw Error(typeof detail === 'string' ? detail : 'Revisa les dades i torna-ho a provar.')
+    const { detail, deficits } = await res.json().catch(() => ({}))
+    throw new ScheduleError(
+      typeof detail === 'string' ? detail : 'Revisa les dades i torna-ho a provar.',
+      deficits,
+    )
   }
   return res.json()
 }

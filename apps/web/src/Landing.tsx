@@ -6,7 +6,7 @@ import './landing.css'
 export function Landing({ logo, slots, catalog }: { logo: ReactNode; slots: Slot[]; catalog: Catalog }) {
   const [day, pick] = useState(3)
   const first = slots.filter((s) => Math.floor(s.start / 1440) === day).sort((a, b) => a.start - b.start)
-  const [greedy, compact] = catalog.measures
+  const [greedy, compact, , robust] = catalog.measures
   return (
     <div className="landing">
       <nav>
@@ -90,11 +90,12 @@ export function Landing({ logo, slots, catalog }: { logo: ReactNode; slots: Slot
       <section className="outcomes">
         <div>
           <Users size={24} />
-          <h2>{greedy.days - compact.days} dies d’assistència menys</h2>
+          <h2>{greedy.days - robust.days} dies-persona menys</h2>
           <p>
-            En el protocol sintètic NEURO-RUTA 02, el pla més compacte passa de {greedy.days} a{' '}
-            {compact.days} dies-persona per a {slots.filter((s) => s.study === 'NEURO-RUTA-02').length}{' '}
-            activitats. La referència assigna el primer buit vàlid.
+            Amb les {greedy.activities} activitats sintètiques de NEURO-RUTA 02, el primer buit vàlid
+            suma {greedy.days} dies-persona. El pla de partida en suma {robust.days} i cobreix{' '}
+            {robust.covered} de {robust.cases} incidències individuals simulades. El mínim d’assistència
+            és de {compact.days} dies-persona.
           </p>
         </div>
         <div>

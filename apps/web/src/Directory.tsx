@@ -23,6 +23,7 @@ type Row = Record<string, string>
 type View = 'participants' | 'studies' | 'resources'
 
 export interface DirectoryProps {
+  onAmend: () => void
   view: View
   slots: Slot[]
   catalog: Catalog
@@ -89,7 +90,7 @@ function fmtDur(min: number): string {
   if (min < 60) return `${min} min`
   const h = Math.floor(min / 60)
   const m = min % 60
-  return m ? `${h} h ${pad(m)}` : `${h} h`
+  return m ? `${h} h ${pad(m)} min` : `${h} h`
 }
 const fmtInt = (n: number) => n.toLocaleString('ca-ES')
 function hm(s: string): number | null {
@@ -754,7 +755,7 @@ function PersonCard(props: {
           <div className={`kd-tile${p.overDays ? ' kd-tile--alert' : ''}`}>
             <span className="kd-tile__v">
               {fmtDur(peak)}
-              {p.maxActive !== null && <small> / {p.maxActive}</small>}
+              {p.maxActive !== null && <small> / {fmtDur(p.maxActive)}</small>}
             </span>
             <span className="kd-tile__l">
               {p.overDays ? `${p.overDays} dies sobre el màxim` : 'pic diari actiu'}
@@ -946,6 +947,7 @@ function AvailabilityGrid(props: { avail: Avail[] }) {
 type StudyTab = 'protocol' | 'soa' | 'rules' | 'tracking'
 
 function StudiesView(props: {
+  onAmend: () => void
   model: Model
   catalog: Catalog
   selected: string | null
@@ -996,6 +998,7 @@ function StudiesView(props: {
       <section className="kd-pane kd-pane--detail kd-scroll">
         {current ? (
           <StudyDetail
+            onAmend={props.onAmend}
             study={current}
             model={model}
             catalog={props.catalog}
@@ -1044,6 +1047,7 @@ function studyVisits(study: string, model: Model, catalog: Catalog): VisitCol[] 
 }
 
 function StudyDetail(props: {
+  onAmend: () => void
   study: string
   model: Model
   catalog: Catalog
@@ -1061,7 +1065,7 @@ function StudyDetail(props: {
   const own = people.flatMap((p) => p.slots)
   const tabs: ChipOption<StudyTab>[] = [
     { id: 'protocol', label: 'Protocol' },
-    { id: 'soa', label: 'Schedule of activities' },
+    { id: 'soa', label: 'Calendari de proves' },
     { id: 'rules', label: isNeuro ? 'Regles' : 'Restriccions' },
     { id: 'tracking', label: 'Seguiment' },
   ]
@@ -1080,6 +1084,11 @@ function StudyDetail(props: {
           <h2>{study}</h2>
           {img?.version && <span className="kd-pill">v{img.version}</span>}
           {img?.synthetic && <span className="kd-pill">sintètic</span>}
+          {img && (
+            <button className="btn" onClick={props.onAmend}>
+              Edita les finestres
+            </button>
+          )}
         </div>
         <p className="kd-card__note">
           {people.length} participants · {visits.length} visites · {fmtInt(own.length)} cites a la versió
@@ -1248,7 +1257,12 @@ function ImagingProtocol(props: { proto: ImagingProto; model: Model; query: stri
                       ? `${fmtDate(origin + v.window[0])} – ${fmtDate(origin + v.window[1])}`
                       : `dies ${v.window[0]}–${v.window[1]}`
                     : '—'}
-                  {v.afterDays !== null && <span className="kd-muted"> · after_days {v.afterDays}</span>}
+                  {v.afterDays !== null && (
+                    <span className="kd-muted">
+                      {' '}
+                      · mínim {v.afterDays} {v.afterDays === 1 ? 'dia' : 'dies'} després
+                    </span>
+                  )}
                 </span>
               </li>
             ))}
@@ -1431,7 +1445,8 @@ function ImagingConstraints(props: { proto: ImagingProto; model: Model; query: s
   for (const v of proto.visits) {
     const parts = [`${v.id} · ${activityName(model, v.activity)}`]
     if (v.window) parts.push(`finestra dies ${v.window[0]}–${v.window[1]} des de ${proto.origin}`)
-    if (v.afterDays !== null) parts.push(`after_days ${v.afterDays}`)
+    if (v.afterDays !== null)
+      parts.push(`mínim ${v.afterDays} ${v.afterDays === 1 ? 'dia' : 'dies'} després`)
     items.push({ id: v.id, text: parts.join(' · ') })
   }
   if (proto.amendment)
@@ -1868,7 +1883,15 @@ function ResourceCard(props: {
 
 /* ───────────────────────── arrel ───────────────────────── */
 
-export function Directory({ view, slots, catalog, onSelect, onBlock, onCalendar }: DirectoryProps) {
+export function Directory({
+  onAmend,
+  view,
+  slots,
+  catalog,
+  onSelect,
+  onBlock,
+  onCalendar,
+}: DirectoryProps) {
   const model = useMemo(() => buildModel(slots, catalog), [slots, catalog])
 
   const [person, setPerson] = useState<string | null>(null)
@@ -1904,6 +1927,7 @@ export function Directory({ view, slots, catalog, onSelect, onBlock, onCalendar 
       )}
       {view === 'studies' && (
         <StudiesView
+          onAmend={onAmend}
           model={model}
           catalog={catalog}
           selected={study}

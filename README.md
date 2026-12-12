@@ -8,6 +8,10 @@ Calen Node 22.12 o posterior, npm, uv i els fitxers locals de l'experiment. Des 
 
 La primera execució instal·la dependències. Per repetir la demo amb els fitxers compilats i sense xarxa executeu `.venv/bin/python -m uvicorn apps.api.main:app --host 127.0.0.1 --port 8766`. La base de dades és `demo.sqlite` per defecte. El botó de reinici esborra l'historial local i recupera les 503 cites inicials. `KAIROS_DB` permet una altra URL SQLAlchemy. Les proves utilitzen SQLite.
 
+### Assaig aïllat
+
+Per assajar sense afectar les propostes de la sessió habitual, feu servir `KAIROS_DB=sqlite:// KAIROS_PORT=8767 ./scripts/demo` i obriu http://127.0.0.1:8767/. Cada instància en memòria conserva les decisions en recarregar el navegador i les perd en aturar el procés. Si ja està activa la unitat temporal `kairos-assaig.service` de la màquina de desenvolupament, obriu directament l’enllaç. Per aturar només aquesta instància, executeu `systemctl --user stop kairos-assaig.service`.
+
 ## Preparació de dades en un altre checkout
 
 El repositori exclou les entrades i els CSV/JSON generats. Al worktree de desenvolupament ja hi són. Copieu els onze CSV de la versió del repte a `data/` i comproveu `sha256sum -c data.sha256`. Per reconstruir les sortides en una màquina nova executeu per ordre les comandes següents amb un sol treballador de càlcul.
@@ -24,11 +28,21 @@ El [pla de recerca](docs/prd/P-2612-sant-pau.md) inclou fonts, hipòtesis i els 
 
 ## Guió de cinc minuts
 
-1. **Planificador**. Compareu els 189 dies-persona del primer buit amb els 140 del mínim d'assistència per a les 478 activitats de NEURO. Identifiqueu el compromís de 143R, la base real de la demo.
-2. **Avui**. Obriu la simulació del PET del 3 de febrer. Mostreu les dues cites directament afectades i les repercussions de moure-les. Alterneu les opcions i mireu qui ha de tornar més dies. Per provar un altre cas, registreu una nova incidència a RM01 el 2 de febrer.
-3. **Capacitat**. Afegiu altes del segon estudi amb el control de sensibilitat. Expliqueu què cal demanar al servei d'imatge. El càlcul de capacitat i les agendes de referència provenen dels experiments verificats. Les reparacions es calculen en directe.
-4. **Safata**. Trieu la proposta pendent, indiqueu el motiu, aproveu i consulteu l'historial. Una aprovació invalida altres propostes de la mateixa revisió. Les simulacions de la sessió es mantenen separades. Convertir-les a proposta requereix tornar-les a calcular.
-5. **Cas límit**. Després de reiniciar, bloquegeu PET01 des de l'1 de febrer durant 59 dies. Mostreu el dèficit mínim i deixeu la decisió al servei. Proposeu un pilot en paral·lel amb el procés de coordinació.
+Abans de començar, comproveu la mida del projector a 1366 × 768 o superior amb el zoom al 100 %. Si voleu repetir el cas inicial, feu servir el reinici només en una base de demostració que es pugui esborrar.
+
+1. **0:00–0:40 · Planificador.** Com es poden concentrar 478 activitats de 10 persones? Assignar el primer buit vàlid suma 189 dies-persona. El mínim és 140, però en 14 dels 106 casos simulats no es pot reparar l’agenda amb la basal i els seguiments fixos. L’agenda de partida 143R cobreix els 106 casos, inclosos els que no necessiten canvis. Són 46 dies-persona menys que amb el primer buit. L’estalvi davant el procés real de Sant Pau encara s’ha de mesurar.
+2. **0:40–2:30 · Avui → Revisa les alternatives.** El 3 de febrer cau el PET. Dues cites directes afecten quatre persones. A *Impacte*, compareu *Menys canvis* (7 cites, 1 dia addicional) i *Sense dies extra* (8 cites, 0 dies addicionals). P005 evita venir només per una validació. Per a P001, mantenim Neuropsicologia el dimecres o la traslladem al divendres abans del PET? El segon pla requereix confirmar el canvi amb un altre servei. Mostreu també l’avís de marge ajustat de P005. Trieu una opció i premeu *Crea una proposta*. Reviseu-la, indiqueu un motiu de prova i premeu *Aprova els canvis*. L’historial mostra les quatre trucades pendents. Copiar el resum no contacta cap família.
+3. **2:30–3:35 · Assajos → Capacitat.** Mostreu el segon protocol sintètic IMAGEN-PILOTO. Amb cinc altes, caldrien 7 h addicionals de PET en condicions normals i 11 h 20 min per cobrir les 274 combinacions simulades d’incidències dobles amb la política de referència. Mostreu les tres sessions i la reserva de 30 min. *Copia la sol·licitud* genera un esborrany intern. Les franges són hipotètiques i requereixen confirmació d’Imatge. Aquestes xifres provenen d’experiments sobre l’agenda inicial.
+4. **3:35–4:25 · Nova incidència.** En una còpia inicial, bloquegeu PET01 des de l’1 de febrer durant 59 dies. Falten com a mínim 1.820 minuts útils per a la selecció de NEURO i 2.470 per al conjunt dels dos assajos. El segon valor ja inclou el primer. L’agenda es manté intacta. Proveu també un bloqueig de 21 dies a partir del 18 de febrer.
+5. **4:25–5:00 · Pilot.** Proposeu quatre setmanes de treball en paral·lel amb coordinació, subjectes a autorització de Sant Pau. Primer cal aclarir si Imatge ofereix franges o retorna cites tancades. Mesureu el temps de coordinació, els dies d’assistència i els incompliments de protocol per incidència, amb revisió de l’equip.
+
+## Com es calcula la proposta
+
+La reparació es calcula en directe. El primer criteri ordena les solucions per cites modificades i després per dies afegits. El segon inverteix les prioritats. Es compten els increments de dies de cada persona sense compensar-los amb l’estalvi d’una altra. En cas d’empat es limita el desplaçament horari, amb una penalització equivalent a un dia si s’avança una cita futura al mateix dia de l’avís. Amb dates i recursos fixats, s’intenta escurçar l’estada diària sense moure cites intactes. Es mostra una sola alternativa quan no s’ha trobat una millora de dies que requereixi més canvis. La cerca és acotada i no acredita l’òptim global.
+
+La simulació es torna a calcular en crear la proposta. Es compara l’empremta de l’agenda seleccionada i la revisió. Si no coincideixen, cal revisar-la de nou. Aprovar invalida les altres propostes d’aquella revisió. Les trucades són un resum de l’última aprovació vigent i no es registra si s’han fet.
+
+El diagnòstic de capacitat compta les proves que han de cabre dins de cada període i compara aquesta càrrega amb el temps aprofitable conjunt d’equip i sala. És una cota conservadora que ignora part de les restriccions personals i d’ordre. Un dèficit positiu és suficient per demostrar la falta de capacitat. Un resultat sense dèficit no garanteix una agenda possible.
 
 ## Límits i proves
 

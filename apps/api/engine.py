@@ -18,9 +18,10 @@ import instance as db
 from audit import audit, check
 from cohort import building_of, select_pair
 from disruptions import additional
-from experiment import capacity_proofs
 from multistudy import CONFIG, PRIMARY, audit_secondary, load_study, read_calendar
 from search import Calendar
+
+from .diagnostic import deficits
 
 NEURO = PRIMARY[0]
 IMAGE = load_study()["study"]
@@ -125,9 +126,16 @@ def catalog():
         "rules": "regles",
         "soa": "schedule_of_activities",
     }
+    bases = json.loads((db.RESULTS / "robustness.json").read_text())["bases"]
     measures = []
     for name in ["greedy", "joint_140", "joint_141", "joint_143R"]:
         result = audit(list(db.read_plan(db.RESULTS / (name + ".csv"))))
+        if name.startswith("joint_"):
+            cases = bases[name.removeprefix("joint_")]["cases"]
+            result["cases"] = len(cases)
+            result["covered"] = sum(
+                c["status"] in ("unchanged", "OPTIMAL", "FEASIBLE") for c in cases
+            )
         measures.append({"name": name, **result})
     curves = json.loads((db.RESULTS / "paired.json").read_text())["demand"]
     return {
@@ -140,6 +148,15 @@ def catalog():
                 "nominal": r["nominal"]["minutes"],
                 "robust": r["robust"]["minutes"],
                 "cases": r["robust"]["covered"],
+                "openings": [
+                    {
+                        "day": db.day(w["date"]),
+                        "start": db.minute(w["start"]),
+                        "end": db.minute(w["end"]),
+                        "reserve": bool(w["standby"]),
+                    }
+                    for w in r["robust"]["openings"]
+                ],
             }
             for n, r in curves.items()
         ],
@@ -223,6 +240,66 @@ def visit_constraints(m, block, starts, days):
             m.add(starts[x] + db.duration[x.activity] + rest <= starts[y]).only_enforce_if(f)
 
 
+def added_days(model, slots, starts, days, free):
+    """Count distinct attendance dates per study and person, clipping savings at zero."""
+    people = defaultdict(list)
+    for s in slots:
+        people[(s.visit in db.visits, s.pid)].append(s)
+    extras = []
+    for own in people.values():
+        fixed = {s.date for s in own if s not in free}
+        mobile = [s for s in own if s in free]
+        if not mobile:
+            continue
+        present = {}
+        for s in mobile:
+            # Start domains consist of disjoint, within-day resource windows.
+            for d in {v // DAY for v in starts[s].proto.domain} - fixed:
+                if d not in present:
+                    present[d] = model.new_bool_var("attendance")
+                model.add(days[s] != d).only_enforce_if(~present[d])
+        extra = model.new_int_var(0, len(mobile), "added_days")
+        model.add(extra >= sum(present.values()) + len(fixed) - len({s.date for s in own}))
+        extras.append(extra)
+    return sum(extras)
+
+
+def tighten_days(model, slots, plan, starts, choices, days, shifts, bound, limit):
+    """Keep the chosen dates, resources and all untouched appointments.
+    Minimise daily presence, breaking ties by displacement from the original agenda.
+    """
+    if monotonic() >= limit:
+        return plan
+    local = model.clone()
+    groups = defaultdict(list)
+    for old, new in zip(slots, plan, strict=True):
+        groups[new.visit in db.visits, new.pid, new.date].append(old)
+        if old in choices:
+            local.add(choices[old][new.resources] == 1)
+            local.add(days[old] == new.date)
+            if old == new:
+                local.add(starts[old] == old.start)
+    spans = []
+    for (_, _, day), group in groups.items():
+        if len(group) < 2 or not any(s in choices for s in group):
+            continue
+        first = local.new_int_var(day * DAY, (day + 1) * DAY, "arrival")
+        last = local.new_int_var(day * DAY, (day + 1) * DAY, "departure")
+        for s in group:
+            local.add(first <= starts[s])
+            local.add(last >= starts[s] + db.duration[s.activity])
+        spans.append(last - first)
+    if not spans:
+        return plan
+    local.minimize(sum(spans) * (bound + 1) + sum(shifts))
+    solver = cp.CpSolver()
+    solver.parameters.num_search_workers = 1
+    solver.parameters.max_time_in_seconds = max(0, min(0.25, limit - monotonic()))
+    if solver.solve(local) != cp.OPTIMAL:
+        return plan
+    return [b._replace(start=solver.value(starts[a])) for a, b in zip(slots, plan, strict=True)]
+
+
 def solve(agenda, req, free, limit):
     slots = unpack(agenda)
     study = protocol(agenda)
@@ -303,6 +380,12 @@ def solve(agenda, req, free, limit):
             m.add_abs_equality(diff, t - s.start)
             shifts.append(diff)
             bound += span
+            # Discourage bringing future appointments forward to the day of notice.
+            if lo <= NOW // DAY < s.date:
+                today = m.new_bool_var("short_notice")
+                m.add(days[s] > NOW // DAY).only_enforce_if(~today)
+                shifts.append(today * DAY)
+                bound += DAY
     for intervals in occupancy.values():
         m.add_no_overlap(intervals)
     for pid in db.people:
@@ -320,7 +403,10 @@ def solve(agenda, req, free, limit):
                 m.add(days[s] >= days[prev] + v["after_days"])
             prev = s
     results = []
-    for number in range(2):
+    extra = added_days(m, slots, starts, days, free)
+    # Each higher priority outweighs the entire range of the next one.
+    width = len(moves) + 1
+    for number, cost in enumerate((sum(moves) * width + extra, extra * width + sum(moves))):
         remaining = limit - monotonic()
         if remaining <= 0:
             break
@@ -328,7 +414,7 @@ def solve(agenda, req, free, limit):
         solver.parameters.num_search_workers = 1
         solver.parameters.max_time_in_seconds = min(remaining, 1.8 if not number else 1)
         solver.parameters.max_deterministic_time = 1.5
-        m.minimize(sum(moves) * (bound + 1) + sum(shifts))
+        m.minimize(cost * (bound + 1) + sum(shifts))
         status = solver.solve(m)
         if status not in (cp.OPTIMAL, cp.FEASIBLE):
             break
@@ -341,22 +427,12 @@ def solve(agenda, req, free, limit):
             else s
             for s in slots
         ]
+        plan = tighten_days(m, slots, plan, starts, choices, days, shifts, bound, limit)
         results.append((plan, solver.status_name(status)))
-        if req.kind == "move":
+        burden = sum(max(0, d) for d in impact(slots, plan)["days"].values())
+        if not burden or req.kind == "move":
             break
-        # A one-minute variation isn't useful to a family comparing alternatives.
-        changed = []
-        for s in choices:
-            if blocked(s, agenda) or (req.kind == "amend" and s.visit == req.visit):
-                for direction in [-1, 1]:
-                    flag = m.new_bool_var("alternative")
-                    m.add(direction * (starts[s] - solver.value(starts[s])) >= 30).only_enforce_if(
-                        flag
-                    )
-                    changed.append(flag)
-        if not changed:
-            break
-        m.add_bool_or(changed)
+        m.add(extra < burden)
     return (
         results,
         "No s’ha trobat cap alternativa en el temps i les finestres disponibles. Revisa l’horari, la capacitat i les cites protegides.",
@@ -391,23 +467,15 @@ def propose(source, req):
         "request": req.model_dump(mode="json"),
         "affected": [identity(s) for s in affected],
     }
-    if (
-        req.kind == "block"
-        and req.resource in {"PET01", "PET_SALA"}
-        and req.day == 1
-        and req.length >= 59
-    ):
-        proof = capacity_proofs()["E06"]
-        return {
-            **data,
-            "options": [],
-            "issue": (
-                f"NEURO-RUTA queda sense cap franja de PET abans del {proof['deadline']}. "
-                f"Calen {proof['amyloid']} PET amiloide i {proof['tau']} PET tau. "
-                f"Falten almenys {proof['lower_bound_min']} min d’equip i sala, inclosa la preparació. "
-                "Demana franges alternatives abans de moure les cites."
-            ),
-        }
+    if affected and req.kind in {"block", "amend"}:
+        findings = deficits(agenda)
+        if findings:
+            return {
+                **data,
+                "options": [],
+                "deficits": findings,
+                "issue": " ".join(c["message"] for c in findings),
+            }
     if not affected:
         results = [(slots, "UNCHANGED")]
     else:
@@ -439,6 +507,18 @@ def propose(source, req):
                 continue
             tried.add(free)
             results, reason = solve(agenda, req, free, begin + 5)
+            # A direct repair may require another trip. Allow moving related
+            # appointments in the same visit to look for a lower-burden option.
+            if (
+                results
+                and candidates is direct
+                and req.kind != "move"
+                and any(d > 0 for d in impact(slots, results[0][0])["days"].values())
+            ):
+                expanded = frozenset(s for s in same_visit if eligible(s))
+                if expanded != free:
+                    alternatives, _ = solve(agenda, req, expanded, begin + 5)
+                    results += alternatives
             if results or monotonic() > begin + 5:
                 break
         if not results:
@@ -450,4 +530,13 @@ def propose(source, req):
         candidate = {**agenda, "slots": [encode(s) for s in plan]}
         verify(candidate)
         options.append(dict(agenda=candidate, status=status, **impact(slots, plan)))
+    if options:
+        # Keep the two distinct extremes among verified candidates. A timeout
+        # can yield a dominated incumbent, never present it as a trade-off.
+        def score(opt):
+            return len(opt["changes"]), sum(max(0, d) for d in opt["days"].values()), opt["shift"]
+
+        stable = min(options, key=score)
+        compact = min(options, key=lambda o: (score(o)[1], score(o)))
+        options = [stable] if compact is stable else [stable, compact]
     return {**data, "options": options, "seconds": round(monotonic() - begin, 3)}

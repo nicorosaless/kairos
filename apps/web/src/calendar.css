@@ -8,9 +8,9 @@
   --kc-line-soft: #efece8;
   --kc-ink: #161412;
   --kc-ink-2: #3b3733;
-  --kc-mute: #77706a;
+  --kc-mute: #574f48;
   --kc-faint: #aaa39b;
-  --kc-alert: #c4552a;
+  --kc-alert: #a54119;
   --kc-alert-soft: #f7e6de;
   --kc-olive: #5d6b2f;
   --kc-petrol: #1e5f6a;
@@ -331,7 +331,7 @@
 .kc-zoom-v {
   min-width: 38px;
   text-align: center;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--kc-mute);
 }
 
@@ -374,7 +374,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--kc-mute);
 }
 
@@ -432,7 +432,7 @@
 
 .kc-pnote {
   color: var(--kc-mute);
-  font-size: 11.5px;
+  font-size: 12px;
   margin-left: auto;
 }
 
@@ -441,7 +441,7 @@
   align-items: center;
   gap: 5px;
   color: var(--kc-mute);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .kc-lg {
@@ -552,7 +552,7 @@
 
 .kc-axwd {
   color: var(--kc-mute);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .kc-axn {
@@ -562,7 +562,7 @@
 
 .kc-axm {
   color: var(--kc-mute);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .kc-axcol.is-weekend .kc-axn,
@@ -598,7 +598,7 @@
   bottom: 4px;
   padding-left: 3px;
   color: var(--kc-mute);
-  font-size: 10.5px;
+  font-size: 11px;
   white-space: nowrap;
   border-left: 1px solid var(--kc-line);
   line-height: 1;
@@ -776,7 +776,7 @@
   border-radius: 999px;
   background: var(--kc-alert);
   color: #fff;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   line-height: 18px;
   text-align: center;
@@ -967,7 +967,7 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: -0.005em;
   overflow: hidden;
@@ -975,7 +975,7 @@
 }
 
 .kc-b2 {
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--kc-mute);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1143,7 +1143,7 @@
   padding: 6px 12px;
   border-top: 1px solid var(--kc-line);
   color: var(--kc-mute);
-  font-size: 11.5px;
+  font-size: 12px;
   background: var(--kc-bg);
 }
 

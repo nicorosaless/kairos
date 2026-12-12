@@ -27,6 +27,7 @@ import {
   X,
 } from 'lucide-react'
 import './calendar.css'
+import { DateField } from './DateField'
 import { task, type Slot } from './types'
 
 export interface CalendarProps {
@@ -292,7 +293,22 @@ function describe(s: Slot): string {
 
 function shortActivity(s: Slot, width: number) {
   if (width < 53)
-    return ({ A05: 'RM', A06: 'PET', A07: 'Tau' } as Record<string, string>)[s.activity] ?? s.activity
+    return (
+      (
+        {
+          A01: 'CI',
+          A02: 'Neu',
+          A03: 'Lab',
+          A04: 'NPS',
+          A05: 'RM',
+          A06: 'PET',
+          A07: 'Tau',
+          A08: 'Val',
+          A09: 'Adm',
+          A10: 'Fi',
+        } as Record<string, string>
+      )[s.activity] ?? s.activity
+    )
   return ['', 'Cons.', 'Neuro', 'Analítica', 'NPS', 'RM', 'PET', 'Tau', 'Validació', 'Adm.', 'Final'][
     Number(s.activity.slice(1))
   ]
@@ -830,9 +846,8 @@ export function Calendar({ slots, proposed, day, onDay, onSelect, onMove, onBloc
               {inRange} {inRange === 1 ? 'cita' : 'cites'}
             </span>
           </div>
-          <input
+          <DateField
             className="kc-date"
-            type="date"
             value={isoDate(day)}
             onChange={(e) => {
               const v = dayFromIso(e.target.value)
@@ -958,8 +973,8 @@ export function Calendar({ slots, proposed, day, onDay, onSelect, onMove, onBloc
               </label>
               <label className="kc-field">
                 <span>Dia</span>
-                <input
-                  type="date"
+                <DateField
+                  aria-label="Dia"
                   value={isoDate(blockDayV)}
                   onChange={(e) => {
                     const v = dayFromIso(e.target.value)

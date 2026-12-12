@@ -119,6 +119,62 @@ def test_every_occupied_february_imaging_day():
     for rid, d in cases:
         r = propose(base, Request(revision=0, kind="block", resource=rid, day=d))
         assert r["options"], (rid, d)
+        for o in r["options"]:
+            verify(o["agenda"])
         if len(r["options"]) > 1:
-            starts = [{s["id"]: s["start"] for s in opt["agenda"]["slots"]} for opt in r["options"]]
-            assert any(abs(starts[0][key] - starts[1][key]) >= 30 for key in r["affected"])
+            a, b = map(burden, r["options"])
+            assert a[0] < b[0] and a[1] > b[1], (rid, d, a, b)
+
+
+def burden(opt):
+    return len(opt["changes"]), sum(max(0, d) for d in opt["days"].values())
+
+
+def test_pet_tradeoff():
+    from apps.api.engine import Request, initial, propose
+
+    r = propose(initial(), Request(revision=0, kind="block", resource="PET01", day=3))
+    assert [burden(o) for o in r["options"]] == [(7, 1), (8, 0)]
+    for o in r["options"]:
+        verify(o["agenda"])
+        assert len({c["before"]["pid"] for c in o["changes"]}) == 4
+        assert o["days"].get("NEURO-RUTA-02:P005", 0) == 0
+    assert r["options"][0]["days"]["NEURO-RUTA-02:P001"] == 1
+    by_activity = {
+        s["activity"]: s
+        for s in r["options"][1]["agenda"]["slots"]
+        if s["pid"] == "P001" and s["visit"] == "S"
+    }
+    assert by_activity["A04"]["start"] // 1440 == by_activity["A06"]["start"] // 1440 == 5
+    assert by_activity["A04"]["start"] < by_activity["A06"]["start"]
+
+
+def test_capacity_data(client):
+    c = client.get("/api/catalog").json()
+    assert [(r["covered"], r["cases"]) for r in c["measures"][1:]] == [
+        (92, 106),
+        (101, 106),
+        (106, 106),
+    ]
+    for row in c["capacity"]:
+        assert sum(w["end"] - w["start"] for w in row["openings"]) == row["robust"]
+        assert sum(w["end"] - w["start"] for w in row["openings"] if w["reserve"]) == 30
+    assert c["capacity"][-1]["nominal"] == 420
+    assert c["capacity"][-1]["robust"] == 680
+
+
+def test_selection_is_bound_to_the_actual_schedule(client):
+    body = {"revision": 0, "kind": "block", "day": 3, "resource": "PET01"}
+    preview = client.post("/api/simulate", json=body).json()
+    chosen = preview["options"][1]
+    result = client.post(
+        "/api/proposals", params={"selection": chosen["fingerprint"]}, json=body
+    ).json()
+    assert result["selected"] == 1
+    assert result["options"][result["selected"]]["agenda"] == chosen["agenda"]
+    assert client.get("/api/state").json()["pending"][0]["selected"] == 1
+    changed = client.post(
+        "/api/proposals", params={"selection": chosen["fingerprint"]}, json={**body, "day": 5}
+    )
+    assert changed.status_code == 409
+    assert len(client.get("/api/state").json()["pending"]) == 1

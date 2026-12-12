@@ -1,7 +1,9 @@
 """Local Kairos demo. No real patient records, notifications or external writes."""
 
 import csv
+import hashlib
 import io
+import json
 import os
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import asynccontextmanager
@@ -153,14 +155,30 @@ def catalog():
 
 @app.post("/api/simulate")
 def simulate(body: e.Request):
-    return app.state.workers.submit(e.propose, current(body.revision), body).result()
+    result = app.state.workers.submit(e.propose, current(body.revision), body).result()
+    for option in result["options"]:
+        # Bind the reviewed schedule to this revision, independent of option order.
+        raw = json.dumps([body.revision, option["agenda"]], sort_keys=True).encode()
+        option["fingerprint"] = hashlib.sha256(raw).hexdigest()
+    return result
 
 
 @app.post("/api/proposals")
-def proposals(body: e.Request):
+def proposals(body: e.Request, selection: str | None = None):
     result = simulate(body)
     if not result["options"]:
-        raise HTTPException(422, result["issue"])
+        return JSONResponse(
+            {"detail": result["issue"], "deficits": result.get("deficits")}, status_code=422
+        )
+    if selection is not None:
+        for i, option in enumerate(result["options"]):
+            if option["fingerprint"] == selection:
+                result["selected"] = i
+                break
+        else:
+            raise HTTPException(
+                409, "La proposta ha canviat. Torna a simular i revisa les noves opcions."
+            )
     return app.state.store.propose(body.revision, result)
 
 

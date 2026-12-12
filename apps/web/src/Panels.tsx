@@ -1,3 +1,4 @@
+import { DateField } from './DateField'
 import { useState } from 'react'
 import {
   ArrowRight,
@@ -18,6 +19,7 @@ import {
   stamp,
   task,
   who,
+  type Deficit,
   type Catalog,
   type EventSpec,
   type Proposal,
@@ -29,9 +31,11 @@ export function Changes({
   proposal,
   index,
   focus,
+  summaryOnly = false,
 }: {
   proposal: Proposal
   index: number
+  summaryOnly?: boolean
   focus?: (day: number) => void
 }) {
   const opt = proposal.options[index]
@@ -48,7 +52,7 @@ export function Changes({
           <small>Cites modificades</small>
         </b>
         <b>
-          +{Object.values(opt.days).reduce((a, v) => a + Math.max(0, v), 0)}
+          {Object.values(opt.days).reduce((a, v) => a + Math.max(0, v), 0)}
           <small>Dies afegits</small>
         </b>
       </div>
@@ -61,28 +65,79 @@ export function Changes({
           </div>
         ))}
       {!opt.changes.length && <p>No cal moure cap cita. Es desarà el canvi de configuració.</p>}
-      {opt.changes.map(({ before: a, after: b }) => (
-        <button
-          type="button"
-          className="change"
-          key={b.id}
-          disabled={!focus}
-          onClick={() => focus?.(Math.floor(b.start / 1440))}
-        >
-          <span>
-            <b>{who(b)}</b> · {task(b)} {proposal.affected.includes(b.id) && <i>Directe</i>}
-          </span>
-          <span>
-            <s>{stamp(a.start)}</s> <ArrowRight size={13} /> <strong>{stamp(b.start)}</strong>
-          </span>
-          <small>
-            {a.resources.join() !== b.resources.join() ? a.resources.join(' / ') + ' → ' : ''}
-            {b.resources.join(' / ')}
-          </small>
-        </button>
-      ))}
+      {!summaryOnly &&
+        opt.changes.map(({ before: a, after: b }) => (
+          <button
+            type="button"
+            className="change"
+            key={b.id}
+            disabled={!focus}
+            onClick={() => focus?.(Math.floor(b.start / 1440))}
+          >
+            <span>
+              <b>{who(b)}</b> · {task(b)} {proposal.affected.includes(b.id) && <i>Directe</i>}
+            </span>
+            <span>
+              <s>{stamp(a.start)}</s> <ArrowRight size={13} /> <strong>{stamp(b.start)}</strong>
+            </span>
+            <small>
+              {a.resources.join() !== b.resources.join() ? a.resources.join(' / ') + ' → ' : ''}
+              {b.resources.join(' / ')}
+            </small>
+          </button>
+        ))}
     </>
   )
+}
+
+export function Shortfall({ findings }: { findings: Deficit[] }) {
+  return (
+    <section className="shortfall">
+      <strong>Capacitat insuficient</strong>
+      <p>
+        L’agenda es manté intacta. Cada prova inclou 10 min de preparació.{' '}
+        {findings.length > 1 && 'El càlcul conjunt ja inclou NEURO.'}
+      </p>
+      {findings.map((f) => (
+        <article key={f.resources + f.scope}>
+          <b>{f.scope}</b>
+          <h3>Falten almenys {f.deficit} min útils</h3>
+          <span>
+            {f.resources} · {f.period}
+          </span>
+          <p>
+            {f.details}. Calen {f.demand} min i n’hi ha {f.usable} d’aprofitables.
+          </p>
+          <strong>Demana {f.request} a Imatge.</strong>
+        </article>
+      ))}
+      <p>És un mínim de capacitat. Cal confirmar les franges i tornar a validar l’agenda.</p>
+    </section>
+  )
+}
+
+function TightWindows({ changes, agenda }: Proposal['options'][number]) {
+  return changes.map(({ after: s }) => {
+    if (s.visit !== 'S' || s.activity !== 'A10') return null
+    const basal = agenda.slots
+      .filter((t) => t.study === s.study && t.pid === s.pid && t.visit === 'B')
+      .sort((a, b) => a.start - b.start)[0]
+    if (!basal) return null
+    for (let d = Math.floor(s.start / 1440) + 1; d < Math.floor(basal.start / 1440); d++) {
+      if (d % 7 >= 1 && d % 7 <= 5) return null
+    }
+    return (
+      <div key={s.id} className="extra">
+        <TriangleAlert size={18} />
+        <span>
+          <b>{who(s)} · Marge ajustat</b>
+          <br />
+          Selecció el {stamp(s.start).slice(0, 5)} i inici de la basal el{' '}
+          {stamp(basal.start).slice(0, 5)}. Cap dia de dilluns a divendres entremig.
+        </span>
+      </div>
+    )
+  })
 }
 
 export function Review({
@@ -94,6 +149,7 @@ export function Review({
   convert,
   close,
   others,
+  impactView,
 }: {
   p: Proposal
   index: number
@@ -103,9 +159,16 @@ export function Review({
   convert: () => void
   close: () => void
   others: number
+  impactView: boolean
 }) {
   const [reason, setReason] = useState('')
   const opt = p.options[index]
+  const extraDays = (o: typeof opt) => Object.values(o.days).reduce((a, d) => a + Math.max(0, d), 0)
+  const alternate = p.options.length === 2 ? p.options[1 - index] : undefined
+  const tradeoff = alternate && extraDays(alternate) !== extraDays(opt)
+  const grouped = tradeoff
+    ? p.options[1].changes.filter((c) => !p.options[0].changes.some((x) => x.after.id === c.after.id))
+    : []
   return (
     <aside className="review">
       <div className="row">
@@ -116,23 +179,91 @@ export function Review({
       </div>
       <h2>{p.title}</h2>
       {p.issue ? (
-        <p className="extra">{p.issue}</p>
+        p.deficits?.length ? (
+          <Shortfall findings={p.deficits} />
+        ) : (
+          <p className="extra">{p.issue}</p>
+        )
       ) : (
         <>
           <div className="muted">
-            <ShieldCheck size={15} /> Protocols verificats · {p.seconds.toFixed(2)} s
+            <ShieldCheck size={15} /> Regles verificades ·{' '}
+            {p.seconds.toLocaleString('ca-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} s
           </div>
           {p.options.length > 1 && (
             <div className="seg">
               {p.options.map((o, i) => (
-                <button key={i} className={index === i ? 'on' : ''} onClick={() => setIndex(i)}>
-                  {i === 0 ? 'Recomanada' : 'Alternativa'} · {o.changes.length}
+                <button
+                  key={i}
+                  aria-pressed={index === i}
+                  className={index === i ? 'on' : ''}
+                  onClick={() => setIndex(i)}
+                >
+                  <b>
+                    {tradeoff
+                      ? i === 0
+                        ? 'Menys canvis'
+                        : extraDays(o) === 0
+                          ? 'Sense dies extra'
+                          : 'Menys dies extra'
+                      : 'Opció ' + (i + 1)}
+                  </b>
+                  <small>
+                    {o.changes.length} canvis · {extraDays(o) === 0 ? '0' : '+' + extraDays(o)}{' '}
+                    {extraDays(o) === 1 ? 'dia' : 'dies'}
+                  </small>
                 </button>
               ))}
             </div>
           )}
           <div className="review-list">
-            <Changes proposal={p} index={index} focus={focus} />
+            <Changes proposal={p} index={index} focus={focus} summaryOnly={impactView} />
+            {impactView && tradeoff && (
+              <div className="tradeoff">
+                <strong>{index === 0 ? 'Què conservem?' : 'Què agrupem?'}</strong>
+                {grouped.slice(0, 3).map(({ before, after }) => {
+                  const target = index === 0 ? before : after
+                  const day = Math.floor(target.start / 1440)
+                  const sameDay = opt.agenda.slots
+                    .filter((s) => who(s) === who(target) && Math.floor(s.start / 1440) === day)
+                    .sort((a, b) => a.start - b.start)
+                  return (
+                    <div key={after.id}>
+                      <p>
+                        {who(target)} ·{' '}
+                        {index === 0
+                          ? 'Es manté la cita de ' +
+                            task(before) +
+                            ' del ' +
+                            stamp(before.start).slice(0, 5)
+                          : 'Es mou ' + task(before) + ' al ' + stamp(after.start).slice(0, 5)}
+                        .
+                      </p>
+                      {sameDay.map((s) => (
+                        <div className="row appointment-detail" key={s.id}>
+                          <span>{task(s)}</span>
+                          <b>
+                            {clock(s.start)}–{clock(s.start + s.duration)}
+                          </b>
+                        </div>
+                      ))}
+                    </div>
+                  )
+                })}
+                <p>
+                  {index === 0
+                    ? 'Es mouen menys cites. Revisa els dies afegits amb les persones afectades.'
+                    : 'Confirma la disponibilitat amb els serveis implicats i valora la durada de la jornada amb la família.'}
+                </p>
+              </div>
+            )}
+            {impactView && <TightWindows {...opt} />}
+            {impactView && (
+              <small className="validation-note">
+                S’han comprovat les finestres, els recursos, l’ordre de les proves i els temps de
+                trasllat. Cal la validació de coordinació.
+              </small>
+            )}
           </div>
           <div className="decision">
             {opt.status === 'FEASIBLE' && (
@@ -166,8 +297,8 @@ export function Review({
             ) : (
               <>
                 <small>
-                  L’agenda activa es manté intacta. Torna a calcular sobre la versió vigent abans de
-                  validar.
+                  Es comprovarà que la tria continua vigent. L’agenda només canviarà quan aprovis la
+                  proposta.
                 </small>
                 <button className="btn primary" onClick={convert}>
                   Crea una proposta <ArrowRight />
@@ -262,8 +393,8 @@ export function Incident({
           <div className="pair">
             <label>
               Nova data
-              <input
-                type="date"
+              <DateField
+                aria-label="Nova data"
                 required
                 min={date(1)}
                 max={date(240)}
@@ -332,8 +463,8 @@ export function Incident({
           <div className="pair">
             <label>
               Primer dia
-              <input
-                type="date"
+              <DateField
+                aria-label="Primer dia"
                 min={date(1)}
                 max={date(240)}
                 required
@@ -431,11 +562,16 @@ export function Today({
               ? alert.affected.length +
                 ' cites afectades directament · ' +
                 alert.options.length +
-                ' alternatives calculades'
+                (alert.options.length === 1 ? ' opció calculada' : ' alternatives calculades')
               : state.agenda.slots.length + ' cites planificades en dos assajos'}
           </p>
           <button className="btn primary" onClick={() => (alert ? review(alert) : create())}>
-            {alert ? 'Revisa les alternatives' : 'Nova incidència'} <ArrowRight />
+            {alert
+              ? alert.options.length > 1
+                ? 'Revisa les alternatives'
+                : 'Revisa la proposta'
+              : 'Nova incidència'}{' '}
+            <ArrowRight />
           </button>
         </div>
       </div>
@@ -498,83 +634,5 @@ export function Today({
         </div>
       </div>
     </div>
-  )
-}
-
-export function Metrics({ catalog, capacity }: { catalog: Catalog; capacity: boolean }) {
-  const [n, setN] = useState(5)
-  const row = catalog.capacity[n - 1]
-  const hours = (m: number) => Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min'
-  return (
-    <section className="page report">
-      <div className="eyebrow">Laboratori · Dades sintètiques</div>
-      <h1>{capacity ? 'Quantes altes hi caben?' : 'Sis mesos de visites'}</h1>
-      {capacity ? (
-        <>
-          <p>
-            Temps extraordinari de PET amb la resposta de NEURO-RUTA protegida. Inclou equip, sala i
-            preparació.
-          </p>
-          <label>
-            Altes d’IMAGEN-PILOTO · {n}
-            <input type="range" min="1" max="5" value={n} onChange={(e) => setN(+e.target.value)} />
-          </label>
-          <h2>
-            {hours(row.robust)} per cobrir {row.cases} avisos dobles
-          </h2>
-          {catalog.capacity.map((r) => (
-            <button className="meter" key={r.n} onClick={() => setN(r.n)}>
-              <b>
-                {r.n} {r.n === 1 ? 'alta' : 'altes'}
-              </b>
-              <span>
-                <i style={{ width: (100 * r.robust) / 680 + '%', opacity: n === r.n ? 1 : 0.45 }} />
-              </span>
-              <strong>{hours(r.robust)}</strong>
-            </button>
-          ))}
-          <p>
-            Amb {n} altes, el mínim sense incidències és de {hours(row.nominal)}. Les franges són
-            hipotètiques i requereixen confirmació del servei.
-          </p>
-          {n === 5 && (
-            <div className="note">
-              En negociar els horaris entre assajos, 10 h 50 min van ser suficients per als 274 avisos
-              simulats. Reservar mitja hora més va evitar 37 canvis de cita en el conjunt de les
-              simulacions.
-            </div>
-          )}
-        </>
-      ) : (
-        <>
-          <p>
-            NEURO-RUTA-02 · 478 activitats de 10 participants. Comparació d’agendes de referència
-            verificades.
-          </p>
-          {catalog.measures.map((r, i) => (
-            <div className="meter" key={r.name}>
-              <b>
-                {['Primer buit', 'Mínim de dies', 'Equilibrada', 'Resilient · 143R'][i]}
-                <small>{hours(r.waiting_min)} d’espera</small>
-              </b>
-              <span>
-                <i
-                  style={{
-                    width: (100 * r.days) / 189 + '%',
-                    background: i === 0 ? '#cbc6be' : undefined,
-                  }}
-                />
-              </span>
-              <strong>{r.days} dies</strong>
-            </div>
-          ))}
-          <h2>49 dies de desplaçament menys</h2>
-          <p>
-            El mínim de dies redueix l’assistència de 189 a 140 dies-persona. L’agenda activa parteix de
-            143R, que va admetre reparacions en 106 de 106 incidències individuals simulades.
-          </p>
-        </>
-      )}
-    </section>
   )
 }
