@@ -1,0 +1,14 @@
+{
+  "name": "Kairos · Missatges",
+  "short_name": "Missatges",
+  "description": "Missatges de prova entre la Unitat de Memòria i les famílies. Dades sintètiques.",
+  "start_url": "/#sms",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

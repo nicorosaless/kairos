@@ -15,6 +15,7 @@ import {
   Inbox,
   ChevronDown,
   Layers3,
+  MessageCircle,
   LoaderCircle,
   PanelLeft,
   Plus,
@@ -53,6 +54,7 @@ import { Impact } from './Impact'
 import { Calls } from './Calls'
 import { Landing } from './Landing'
 import { Presentation } from './Presentation'
+import { Sms } from './Sms'
 
 const pages = {
   today: ['Avui', Sun],
@@ -95,6 +97,8 @@ function App() {
     queryKey: ['state'],
     enabled: route !== '#demo',
     queryFn: () => api<Snapshot>('state'),
+    // The phone and the coordination screen see each other's decisions and replies.
+    refetchInterval: route === '#sms' ? 2500 : 4000,
   })
   const catalogQuery = useQuery({
     queryKey: ['catalog'],
@@ -118,6 +122,7 @@ function App() {
         <Logo /> Carregant la unitat…
       </div>
     )
+  if (route === '#sms') return <Sms state={stateQuery.data} catalog={catalogQuery.data} />
   if (route === '#presentacio')
     return <Landing logo={<Logo />} slots={stateQuery.data.agenda.slots} catalog={catalogQuery.data} />
   return <Workspace state={stateQuery.data} catalog={catalogQuery.data} />
@@ -418,6 +423,16 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
               {pending.length} {pending.length === 1 ? 'proposta pendent' : 'propostes pendents'}
             </button>
           )}
+          <a
+            className="icon"
+            href="#sms"
+            target="_blank"
+            rel="noopener"
+            title="Missatges a les famílies"
+            aria-label="Missatges a les famílies"
+          >
+            <MessageCircle />
+          </a>
           <a className="icon" href="#demo" title="Mode presentació" aria-label="Mode presentació">
             <Projector />
           </a>
@@ -800,3 +815,6 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </QueryClientProvider>,
 )
+
+if ('serviceWorker' in navigator && location.protocol === 'https:')
+  navigator.serviceWorker.register('/sw.js').catch(() => undefined)

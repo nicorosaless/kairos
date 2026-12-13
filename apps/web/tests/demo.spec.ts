@@ -195,3 +195,26 @@ test('Seqüència d’incidències encadenades sense tocar l’agenda', async ({
   await expect(tabs).toHaveCount(0)
   expect(await (await request.get('/api/state')).json()).toEqual(before)
 })
+
+test('Missatges: la família rep el canvi i la seva resposta torna a Kairos', async ({
+  page,
+  request,
+}) => {
+  const { revision } = await (await request.get('/api/state')).json()
+  const created = await (
+    await request.post('/api/proposals', {
+      data: { revision, kind: 'block', resource: 'PET01', day: 3 },
+    })
+  ).json()
+  await request.post(`/api/proposals/${created.id}/decision`, { data: { choice: 0, reason: 'ok' } })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/#sms')
+  await expect(page.locator('.sms-row')).toHaveCount(4)
+  await page.locator('.sms-row', { hasText: 'P005' }).click()
+  await expect(page.locator('.sms-bubble').first()).toContainText('l’equip de PET no estarà disponible')
+  await page.getByRole('button', { name: 'NO PUC' }).click()
+  await expect(page.locator('.sms-bubble').last()).toContainText('Busquem una alternativa')
+  const state = await (await request.get('/api/state')).json()
+  expect(state.pending).toHaveLength(1)
+  expect(state.pending[0].title).toContain('Absència')
+})

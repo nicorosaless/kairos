@@ -1,0 +1,220 @@
+.sms {
+  --sms-blue: #0a84ff;
+  --sms-grey: #e9e9eb;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  max-width: 520px;
+  margin: 0 auto;
+  background: #fff;
+  color: #000;
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter Variable', 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.sms button {
+  font: inherit;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.sms-list-head {
+  padding: calc(env(safe-area-inset-top) + 18px) 16px 8px;
+  position: sticky;
+  top: 0;
+  background: rgb(255 255 255 / 0.92);
+  backdrop-filter: blur(16px);
+  z-index: 1;
+}
+.sms-list-head h1 {
+  margin: 0 0 10px;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.sms-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #eeeef0;
+  color: #8a8a8e;
+  font-size: 16px;
+}
+.sms-list {
+  flex: 1;
+}
+.sms-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  text-align: left;
+}
+.sms-row + .sms-row .sms-row-main {
+  border-top: 0.5px solid #d1d1d6;
+}
+.sms-row-main {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 0;
+}
+.sms-row-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sms-row-top b {
+  font-size: 16px;
+  font-weight: 600;
+}
+.sms-row-top time {
+  color: #8a8a8e;
+  font-size: 14px;
+}
+.sms-preview {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: #8a8a8e;
+  font-size: 15px;
+  line-height: 1.3;
+}
+.sms-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(#a5abb8, #858994);
+  color: #fff;
+  font-weight: 600;
+  font-size: 16px;
+}
+.sms-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--sms-blue);
+}
+.sms-empty {
+  padding: 40px 24px;
+  text-align: center;
+  color: #8a8a8e;
+  line-height: 1.45;
+}
+.sms-chat-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: calc(env(safe-area-inset-top) + 8px) 8px 8px;
+  background: rgb(246 246 246 / 0.94);
+  backdrop-filter: blur(16px);
+  border-bottom: 0.5px solid #d1d1d6;
+}
+.sms-back {
+  display: flex;
+  align-items: center;
+  color: var(--sms-blue) !important;
+  font-size: 17px;
+}
+.sms-who {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.sms-who .sms-avatar {
+  width: 40px;
+  height: 40px;
+  font-size: 14px;
+}
+.sms-who b {
+  font-size: 12px;
+  font-weight: 500;
+}
+.sms-who small {
+  font-size: 10px;
+  color: #8a8a8e;
+}
+.sms-thread {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 12px 20px;
+}
+.sms-note {
+  align-self: center;
+  margin: 4px 0 10px;
+  font-size: 11px;
+  color: #8a8a8e;
+  text-align: center;
+}
+.sms-bubble {
+  max-width: 78%;
+  padding: 8px 12px;
+  border-radius: 18px;
+  font-size: 16px;
+  line-height: 1.32;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.sms-bubble time {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  opacity: 0.7;
+  text-align: right;
+}
+.sms-bubble.is-out {
+  align-self: flex-end;
+  background: var(--sms-blue);
+  color: #fff;
+  border-bottom-right-radius: 6px;
+}
+.sms-bubble.is-in {
+  align-self: flex-start;
+  background: var(--sms-grey);
+  color: #000;
+  border-bottom-left-radius: 6px;
+}
+.sms-bubble.is-typing {
+  opacity: 0.75;
+  font-style: italic;
+}
+.sms-replies {
+  position: sticky;
+  bottom: 0;
+  padding: 8px 12px calc(env(safe-area-inset-bottom) + 12px);
+  background: rgb(246 246 246 / 0.94);
+  backdrop-filter: blur(16px);
+  border-top: 0.5px solid #d1d1d6;
+}
+.sms-replies span {
+  display: block;
+  font-size: 11px;
+  color: #8a8a8e;
+  margin-bottom: 6px;
+}
+.sms-replies div {
+  display: flex;
+  gap: 8px;
+}
+.sms-replies button {
+  flex: 1;
+  padding: 10px;
+  border-radius: 20px;
+  border: 1px solid var(--sms-blue) !important;
+  color: var(--sms-blue) !important;
+  font-weight: 600;
+}
