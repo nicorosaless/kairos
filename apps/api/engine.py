@@ -587,6 +587,11 @@ def sequence(source, requests, choices):
         results.append(result)
         if not result["options"]:
             break
-        result["selected"] = min(choices[k] if k < len(choices) else 0, len(result["options"]) - 1)
+        # Without an explicit choice, follow the pitch: fewest extra trips first.
+        fewest = min(
+            range(len(result["options"])),
+            key=lambda i: sum(max(0, d) for d in result["options"][i]["days"].values()),
+        )
+        result["selected"] = min(choices[k] if k < len(choices) else fewest, len(result["options"]) - 1)
         agenda = result["options"][result["selected"]]["agenda"]
     return results
