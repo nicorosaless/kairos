@@ -1,22 +1,20 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect } from '@playwright/test'
 test.beforeEach(async ({ page, request }) => {
   await request.post('/api/reset')
   await page.goto('/')
-  await expect(page.getByText('Bon dia, coordinació.')).toBeVisible()
+  await expect(page.locator('.top > b')).toHaveText('Calendari')
 })
 test('Escenari, alternativa, confirmació, persistència i reinici', async ({ page }, info) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.context().grantPermissions(['clipboard-write', 'clipboard-read'])
   const button = (name: string) => page.getByRole('button', { name, exact: true })
-  await expect(button('Revisa les alternatives')).toBeVisible()
-  await page.screenshot({ path: info.outputPath('avui.png') })
-  await button('Revisa les alternatives').click()
-  await expect(button('Crea una proposta')).toBeVisible()
+  await page.locator('.top').getByRole('button', { name: 'Nova incidència' }).click()
+  await button('E03 · PET 3/2').click()
+  await button('Calcula la proposta').click()
   await expect(page.locator('.kim-lane')).toHaveCount(7)
   await expect(page.locator('.kim-person')).toHaveCount(4)
   await expect(page.locator('.kim-days')).toContainText('05/03')
   await page.screenshot({ path: info.outputPath('menys.png'), animations: 'disabled' })
-  await button('Crea una proposta').click()
   await expect(button('Aprova els canvis')).toBeDisabled()
   await expect(page.getByText(/Sense dies extra/)).toBeVisible()
   await page.getByText(/Sense dies extra/).click()
@@ -43,34 +41,21 @@ test('Escenari, alternativa, confirmació, persistència i reinici', async ({ pa
   expect(summary).toContain('Neuropsicologia')
   expect(summary).toContain('NEURO P010')
   await page.reload()
-  await reveal(page, 'Historial')
+  await button('Historial').click()
   await expect(page.getByText('Aprovada')).toBeVisible()
   await page.locator('summary').first().click()
   await expect(page.getByText(/Revisat amb la unitat/)).toBeVisible()
   await button('Reinicia la demo').click()
   await button('Restaura l’agenda inicial').click()
-  await expect(button('Revisa les alternatives')).toBeVisible()
+  await expect(page.locator('.top > b')).toHaveText('Calendari')
+  await expect(page.getByText(/proposta pendent/)).toHaveCount(0)
 })
-const reveal = async (page: Page, name: string) => {
-  const target = page.getByRole('button', { name, exact: true })
-  if (!(await target.isVisible())) await page.getByRole('button', { name: 'Més vistes' }).click()
-  await target.click()
-}
 
 test('Directori, esmena i rebuig', async ({ page }, info) => {
-  const nav = (name: string) => reveal(page, name)
+  const nav = (name: string) => page.getByRole('button', { name, exact: true }).click()
   const errors: string[] = []
   page.on('pageerror', (err) => errors.push(err.message))
-  for (const name of [
-    'Participants',
-    'Assajos',
-    'Recursos',
-    'Calendari',
-    'Capacitat',
-    'Planificador',
-    'Simulacions',
-    'Dades i ajustos',
-  ]) {
+  for (const name of ['Participants', 'Assajos', 'Recursos', 'Calendari', 'Historial']) {
     await nav(name)
     await expect(page.locator('.surface')).not.toBeEmpty()
     await page.screenshot({ path: info.outputPath(name + '.png') })
@@ -124,7 +109,7 @@ test('Presentació, cerca global i disponibilitat', async ({ page }, info) => {
   await page.getByRole('button', { name: 'Absència', exact: true }).click()
   await expect(page.getByText(/cites directament afectades/)).toBeVisible()
   await page.keyboard.press('Escape')
-  await reveal(page, 'Recursos')
+  await page.getByRole('button', { name: 'Recursos', exact: true }).click()
   await page.getByRole('button', { name: 'Bloqueja el dia' }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
 })
@@ -154,26 +139,33 @@ test('Calendari, escales, recursos i arrossegament', async ({ page }, info) => {
   await expect(page.getByRole('heading', { name: 'Mou la cita' })).toBeVisible()
 })
 
-test('Manté la tria entre simulació i proposta', async ({ page }) => {
-  await page.getByRole('button', { name: 'Revisa les alternatives' }).click()
-  const second = page.locator('.review .seg button').nth(1)
-  await second.click()
-  await page.getByRole('button', { name: 'Crea una proposta' }).click()
-  await expect(page.getByPlaceholder('Motiu de la decisió')).toBeVisible()
-  await expect(second).toHaveClass(/on/, { timeout: 1000 })
+test('Una proposta pendent es pot reprendre', async ({ page }) => {
+  await page.locator('.top').getByRole('button', { name: 'Nova incidència' }).click()
+  await page.getByRole('button', { name: 'E01 · RM 2/2' }).click()
+  await page.getByRole('button', { name: 'Calcula la proposta' }).click()
+  await expect(page.locator('.kim-lane')).toHaveCount(5)
+  await page.locator('.review').getByRole('button', { name: 'Tanca' }).click()
+  await page.getByRole('button', { name: '1 proposta pendent' }).click()
+  await expect(page.locator('.kim-lane')).toHaveCount(5)
   await page.reload()
-  await page.getByRole('button', { name: 'Revisa les alternatives' }).click()
-  await expect(second).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.locator('.kim-lane')).toHaveCount(8)
+  await page.getByRole('button', { name: '1 proposta pendent' }).click()
+  await expect(page.getByPlaceholder('Motiu de la decisió')).toBeVisible()
 })
 
 test('Planificació projectada i sol·licitud de capacitat', async ({ page }, info) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.context().grantPermissions(['clipboard-write', 'clipboard-read'])
-  await page.getByRole('button', { name: 'Planificador', exact: true }).click()
+  await page.goto('/#demo')
+  await page
+    .getByRole('navigation')
+    .getByRole('button', { name: /Planificació/ })
+    .click()
   await expect(page.locator('.mx')).toContainText('106 de 106')
   await page.screenshot({ path: info.outputPath('pla.png') })
-  await page.getByRole('button', { name: 'Capacitat', exact: true }).click()
+  await page
+    .getByRole('navigation')
+    .getByRole('button', { name: /Capacitat/ })
+    .click()
   await expect(page.locator('.mx-slots li')).toHaveCount(4)
   await page.screenshot({ path: info.outputPath('pet.png') })
   await page.getByRole('button', { name: 'Copia la sol·licitud' }).click()

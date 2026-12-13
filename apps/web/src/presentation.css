@@ -415,3 +415,113 @@
     min-width: 340px;
   }
 }
+
+/* ───────── model ───────── */
+.show-model {
+  margin: auto;
+  width: min(1320px, 94%);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 2vh, 22px);
+  padding-block: clamp(12px, 2.4vh, 32px);
+}
+.show-model h1 {
+  font-size: clamp(28px, 3.4vw, 52px);
+  letter-spacing: -0.03em;
+  margin: 4px 0 0;
+}
+.mdl-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.35fr;
+  gap: 14px;
+}
+.mdl-grid article {
+  background: var(--paper);
+  border: var(--line);
+  border-radius: 16px;
+  padding: clamp(12px, 1.8vh, 22px) 18px;
+  font-size: clamp(13px, 1vw, 16px);
+  line-height: 1.45;
+}
+.mdl-grid h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: clamp(15px, 1.2vw, 19px);
+  margin: 0 0 8px;
+}
+.mdl-grid h2 i {
+  font-style: normal;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #174e46;
+  color: white;
+  font-size: 12px;
+}
+.mdl-grid p {
+  margin: 0 0 6px;
+}
+.mdl-grid ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.mdl-formula {
+  border-color: #174e46 !important;
+  box-shadow: 0 0 0 1px #174e46;
+}
+.mdl-eq {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 12px;
+  align-items: center;
+  margin: 6px 0 10px;
+}
+.mdl-eq span {
+  font-size: 0.8em;
+  color: var(--secondary);
+}
+.mdl-eq code {
+  font:
+    600 clamp(14px, 1.15vw, 19px) / 1.3 'JetBrains Mono',
+    ui-monospace,
+    monospace;
+  background: #e2eeeb;
+  color: #174e46;
+  padding: 6px 10px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.show-model var {
+  font-style: italic;
+  font-weight: 650;
+}
+.mdl-proof {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+.mdl-proof div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  border-left: 3px solid #174e46;
+  font-size: clamp(12.5px, 0.95vw, 15px);
+  line-height: 1.4;
+}
+.mdl-proof span {
+  color: var(--secondary);
+}
+.show-model footer {
+  font-size: 12px;
+  color: var(--secondary);
+}
+@media (max-width: 1100px) {
+  .mdl-grid,
+  .mdl-proof {
+    grid-template-columns: 1fr;
+  }
+}

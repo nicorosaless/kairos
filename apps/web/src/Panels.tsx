@@ -332,6 +332,14 @@ export function Review({
   )
 }
 
+// Ready-made incidents from the challenge, so a demo never depends on typing dates.
+const presets: [string, EventSpec][] = [
+  ['E03 · PET 3/2', { kind: 'block', resource: 'PET01', day: 3, length: 1 }],
+  ['E01 · RM 2/2', { kind: 'block', resource: 'RM01', day: 2, length: 1 }],
+  ['PET 10/2', { kind: 'block', resource: 'PET01', day: 10, length: 1 }],
+  ['E06 · PET 59 dies', { kind: 'block', resource: 'PET01', day: 1, length: 59 }],
+]
+
 export function Incident({
   state,
   catalog,
@@ -438,6 +446,14 @@ export function Incident({
         </>
       ) : (
         <>
+          <div className="presets" aria-label="Escenaris preparats">
+            <span className="eyebrow">Escenaris preparats</span>
+            {presets.map(([label, event]) => (
+              <button key={label} type="button" className="chip" onClick={() => set(event)}>
+                {label}
+              </button>
+            ))}
+          </div>
           <div className="seg">
             <button
               type="button"

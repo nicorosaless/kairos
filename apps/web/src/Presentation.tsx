@@ -8,7 +8,7 @@ import { Calls } from './Calls'
 import { Metrics } from './Metrics'
 import './presentation.css'
 
-const steps = ['El repte', 'Planificació', 'Avaria del PET', 'Capacitat', 'Pilot']
+const steps = ['El repte', 'Avaria del PET', 'El model', 'Planificació', 'Capacitat', 'Pilot']
 const last = steps.length - 1
 type Scenario = Proposal & { originals: Slot[] }
 
@@ -48,6 +48,83 @@ function Details({ title, close, children }: { title: string; close: () => void;
       </div>
       {children}
     </dialog>
+  )
+}
+
+function Model() {
+  return (
+    <section className="show-model">
+      <header>
+        <div className="show-kicker">Com decideix Kairos</div>
+        <h1>Un model, no regles a mà.</h1>
+      </header>
+      <div className="mdl-grid">
+        <article>
+          <h2>
+            <i>1</i> Què pot canviar
+          </h2>
+          <p>
+            Per a cada cita que es pot moure, el motor tria <b>dia, hora i parella de recursos</b> (sala
+            i equip).
+          </p>
+          <p>
+            El D0 i les cites confirmades queden fixos. Primer obre les cites afectades, després la resta
+            de la visita i les que competeixen pel mateix equip. Màxim 5 s.
+          </p>
+        </article>
+        <article>
+          <h2>
+            <i>2</i> Regles que no es trenquen
+          </h2>
+          <ul>
+            <li>Finestres del protocol</li>
+            <li>Ordre de proves i informes previs</li>
+            <li>Sense solapaments, amb 10 min de preparació</li>
+            <li>Trasllats, descansos i màxim diari</li>
+            <li>Disponibilitat de cada persona</li>
+          </ul>
+        </article>
+        <article className="mdl-formula">
+          <h2>
+            <i>3</i> Què minimitza
+          </h2>
+          <div className="mdl-eq">
+            <span>Menys canvis</span>
+            <code>
+              min M·(W·<var>C</var> + <var>D</var>) + Σ|Δ<var>t</var>|
+            </code>
+            <span>Sense dies extra</span>
+            <code>
+              min M·(W·<var>D</var> + <var>C</var>) + Σ|Δ<var>t</var>|
+            </code>
+          </div>
+          <p>
+            <var>C</var> cites modificades · <var>D</var> dies extra per persona · Δ<var>t</var> minuts
+            desplaçats. W i M fan que cada prioritat pesi més que tota la següent: és un ordre estricte.
+          </p>
+        </article>
+      </div>
+      <div className="mdl-proof">
+        <div>
+          <b>Auditor independent</b>
+          <span>
+            Un altre programa, sense el solver, recomprova l’agenda sencera. Si falla, no es mostra.
+          </span>
+        </div>
+        <div>
+          <b>140 és el mínim</b>
+          <span>
+            Cota inferior: 97 dies dels seguiments (⌈minuts actius ÷ màxim diari⌉) + 43 de selecció i
+            basal. Hi ha una agenda vàlida de 140.
+          </span>
+        </div>
+        <div>
+          <b>Impossible, demostrat</b>
+          <span>Si la càrrega obligatòria supera el temps útil d’equip i sala, no hi ha agenda.</span>
+        </div>
+      </div>
+      <footer>Optimitzador CP-SAT (Google OR-Tools) · Python · React</footer>
+    </section>
   )
 }
 
@@ -242,7 +319,7 @@ export function Presentation({ logo, catalog }: { logo: ReactNode; catalog: Cata
                 recalcula l’agenda en directe amb CP-SAT i un auditor independent revisa les regles del
                 protocol.
               </p>
-              <button className="btn primary" onClick={() => go(2)}>
+              <button className="btn primary" onClick={() => go(1)}>
                 Compara les alternatives <ArrowRight />
               </button>
             </div>
@@ -271,8 +348,9 @@ export function Presentation({ logo, catalog }: { logo: ReactNode; catalog: Cata
             </article>
           </section>
         )}
-        {(step === 1 || step === 3) && <Metrics catalog={catalog} capacity={step === 3} />}
-        {step === 2 &&
+        {step === 2 && <Model />}
+        {(step === 3 || step === 4) && <Metrics catalog={catalog} capacity={step === 4} />}
+        {step === 1 &&
           (query.isFetching ? (
             <div className="loading" role="status">
               Recalculant les cites…

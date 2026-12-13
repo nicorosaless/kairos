@@ -68,9 +68,8 @@ const pages = {
   settings: ['Dades i ajustos', Settings2],
 } as const
 type Page = keyof typeof pages
-// The demo shows the coordination story first; the remaining views stay one click away.
-const primary: Page[] = ['today', 'calendar', 'participants', 'planner', 'capacity']
-const secondary = (Object.keys(pages) as Page[]).filter((k) => !primary.includes(k))
+// The workspace shows what coordination operates on. Planning, capacity and the model live in #demo.
+const primary: Page[] = ['calendar', 'participants', 'studies', 'resources', 'history']
 type Modal = 'search' | 'incident' | 'simulate' | 'slot' | 'reset' | 'amend' | null
 const client = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true } } })
 const example: EventSpec = { kind: 'block', resource: 'PET01', day: 3, length: 1 }
@@ -124,8 +123,7 @@ function App() {
   return <Workspace state={stateQuery.data} catalog={catalogQuery.data} />
 }
 function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
-  const [page, setPage] = useState<Page>('today')
-  const [more, setMore] = useState(false)
+  const [page, setPage] = useState<Page>('calendar')
   const [modal, open] = useState<Modal>(null)
   const [collapsed, collapse] = useState(false)
   const [day, setDay] = useState(1)
@@ -157,7 +155,7 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
   }
   const preview = useQuery({
     queryKey: ['sample', revision],
-    enabled: !history.length && !pending.length,
+    enabled: page === 'today' && !history.length && !pending.length,
     staleTime: Infinity,
     queryFn: () => api<Proposal>('simulate', { ...example, revision }),
   })
@@ -303,30 +301,21 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
           <kbd>⌘ K</kbd>
         </button>
         <nav>
-          {[...primary, ...(more || !primary.includes(page) ? secondary : [])].map((k) => {
+          {primary.map((k) => {
             const [title, Icon] = pages[k]
             return (
-              <div key={k}>
-                {k === secondary[0] && <div className="section">Més vistes</div>}
-                <button
-                  aria-label={title}
-                  title={title}
-                  className={page === k ? 'active' : ''}
-                  onClick={() => navigate(k)}
-                >
-                  <Icon />
-                  <span>{title}</span>
-                  {k === 'inbox' && !!pending.length && <b>{pending.length}</b>}
-                </button>
-              </div>
+              <button
+                key={k}
+                aria-label={title}
+                title={title}
+                className={page === k ? 'active' : ''}
+                onClick={() => navigate(k)}
+              >
+                <Icon />
+                <span>{title}</span>
+              </button>
             )
           })}
-          {primary.includes(page) && (
-            <button className="more" aria-expanded={more} onClick={() => setMore(!more)}>
-              <ChevronDown style={{ transform: more ? 'rotate(180deg)' : undefined }} />
-              <span>{more ? 'Menys' : 'Més vistes'}</span>
-            </button>
-          )}
         </nav>
         <div className="unit">
           <div className="unitmark">
@@ -380,6 +369,11 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
             </div>
           ) : (
             <span className="demo">Demo · Dades sintètiques</span>
+          )}
+          {!!pending.length && !proposal && (
+            <button className="btn" onClick={() => review(pending[0])}>
+              {pending.length} {pending.length === 1 ? 'proposta pendent' : 'propostes pendents'}
+            </button>
           )}
           <a className="icon" href="#demo" title="Mode presentació" aria-label="Mode presentació">
             <Projector />
@@ -699,7 +693,7 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
                       const data = await api<Snapshot>('reset', {})
                       client.setQueryData(['state'], data)
                       save([])
-                      navigate('today')
+                      navigate('calendar')
                       notify('Demo reiniciada')
                     })
                   }

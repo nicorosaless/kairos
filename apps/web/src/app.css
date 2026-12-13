@@ -1020,3 +1020,24 @@ label.item:focus-within {
   font-size: 21px;
   margin: 6px 0;
 }
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.presets .eyebrow {
+  width: 100%;
+}
+.presets .chip {
+  font-size: 12px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #eeece8;
+  border: 0;
+  cursor: pointer;
+}
+.presets .chip:hover {
+  background: #e4e0d9;
+}
