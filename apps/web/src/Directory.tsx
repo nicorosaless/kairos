@@ -23,6 +23,7 @@ type Row = Record<string, string>
 type View = 'participants' | 'studies' | 'resources'
 
 export interface DirectoryProps {
+  onVisit: (selection: { pid: string; visit: string }) => void
   onAmend: () => void
   view: View
   slots: Slot[]
@@ -554,6 +555,7 @@ function SlotRow(props: {
 type StudyFilter = 'all' | string
 
 function ParticipantsView(props: {
+  onVisit: DirectoryProps['onVisit']
   model: Model
   selected: string | null
   onPick: (key: string) => void
@@ -636,6 +638,7 @@ function ParticipantsView(props: {
         {current ? (
           <PersonCard
             key={current.key}
+            onVisit={props.onVisit}
             person={current}
             model={model}
             onSelect={props.onSelect}
@@ -652,6 +655,7 @@ function ParticipantsView(props: {
 type SlotFilter = 'all' | 'pending' | 'confirmed'
 
 function PersonCard(props: {
+  onVisit: DirectoryProps['onVisit']
   person: Person
   model: Model
   onSelect: (s: Slot) => void
@@ -690,6 +694,14 @@ function PersonCard(props: {
           <User size={16} aria-hidden />
           <h2>{p.pid}</h2>
           <Tag study={p.study} />
+          {p.study === NEURO && (
+            <button
+              className="kv-open"
+              onClick={() => props.onVisit({ pid: p.pid, visit: visit === 'all' ? 'B' : visit })}
+            >
+              <FileText size={14} /> Obre visita
+            </button>
+          )}
           {f(row, 'estat') && (
             <span className="kd-pill">
               {f(row, 'estat') === 'SCREENING_PENDING' ? 'Selecció pendent' : f(row, 'estat')}
@@ -1884,6 +1896,7 @@ function ResourceCard(props: {
 /* ───────────────────────── arrel ───────────────────────── */
 
 export function Directory({
+  onVisit,
   onAmend,
   view,
   slots,
@@ -1912,6 +1925,7 @@ export function Directory({
     <div className="kd-root" data-view={view}>
       {view === 'participants' && (
         <ParticipantsView
+          onVisit={onVisit}
           model={model}
           selected={person}
           onPick={setPerson}

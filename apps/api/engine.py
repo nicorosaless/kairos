@@ -116,6 +116,24 @@ def initial():
     return agenda
 
 
+def demo_history():
+    """Optional synthetic history for E12. Never used as scheduling input."""
+    try:
+        rows = db.read("registre_clinic_demo")
+    except FileNotFoundError:
+        return []
+    return [
+        {
+            "id": r["record_id"],
+            "kind": r["tipus"],
+            "value": r["valor_sintetic"],
+            "status": r["estat"],
+        }
+        for r in rows
+        if r["participant_id"] == "P001" and r["visit_id"] == "S"
+    ]
+
+
 def catalog():
     fields = {
         "people": "participants",
@@ -140,6 +158,7 @@ def catalog():
     curves = json.loads((db.RESULTS / "paired.json").read_text())["demand"]
     return {
         **{k: db.read(v) for k, v in fields.items()},
+        "screeningP001": demo_history(),
         "imaging": json.loads(CONFIG.read_text()),
         "measures": measures,
         "capacity": [

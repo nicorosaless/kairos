@@ -11,6 +11,7 @@ export type Slot = {
 }
 type Rows = Record<string, string>[]
 export type Catalog = {
+  screeningP001?: { id: string; kind: string; value: string; status: string }[]
   people: Rows
   resources: Rows
   availability: Rows

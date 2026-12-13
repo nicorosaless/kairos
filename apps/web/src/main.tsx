@@ -8,6 +8,7 @@ import {
   ArrowUpRight,
   CalendarDays,
   ChartNoAxesColumn,
+  ClipboardCheck,
   ChevronRight,
   Download,
   FlaskConical,
@@ -55,12 +56,15 @@ import { Calls } from './Calls'
 import { Landing } from './Landing'
 import { Presentation } from './Presentation'
 import { Sms } from './Sms'
+import { Visits, VisitHistory } from './Visits'
+import { STUDY, useVisits, type Selection } from './visitModel'
 
 const pages = {
   today: ['Avui', Sun],
   inbox: ['Safata', Inbox],
   calendar: ['Calendari', CalendarDays],
   participants: ['Participants', Users],
+  visits: ['Visites', ClipboardCheck],
   studies: ['Assajos', Layers3],
   resources: ['Recursos', Stethoscope],
   planner: ['Planificador', SlidersHorizontal],
@@ -71,7 +75,7 @@ const pages = {
 } as const
 type Page = keyof typeof pages
 // The workspace shows what coordination operates on. Planning, capacity and the model live in #demo.
-const primary: Page[] = ['calendar', 'participants', 'studies', 'resources', 'history']
+const primary: Page[] = ['calendar', 'participants', 'visits', 'studies', 'resources', 'history']
 type Modal = 'search' | 'incident' | 'simulate' | 'slot' | 'reset' | 'amend' | null
 const client = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true } } })
 const example: EventSpec = { kind: 'block', resource: 'PET01', day: 3, length: 1 }
@@ -128,7 +132,8 @@ function App() {
   return <Workspace state={stateQuery.data} catalog={catalogQuery.data} />
 }
 function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
-  const [page, setPage] = useState<Page>('calendar')
+  const [page, setPage] = useState<Page>(() => (location.hash === '#visites' ? 'visits' : 'calendar'))
+  const visits = useVisits()
   const [modal, open] = useState<Modal>(null)
   const [collapsed, collapse] = useState(false)
   const [day, setDay] = useState(1)
@@ -182,6 +187,8 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
     return [Math.max(1, d0 + Number(visit.dia_min)), d0 + Number(visit.dia_max)]
   }
   function navigate(next: Page) {
+    if (next === 'visits' && location.hash !== '#visites') location.hash = 'visites'
+    if (next !== 'visits' && location.hash === '#visites') location.hash = 'app'
     setChain(undefined)
     setPage(next)
     setProposal(undefined)
@@ -190,6 +197,18 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
     open(null)
     setError(undefined)
   }
+  function openVisit(selection: Selection) {
+    visits.select(selection)
+    navigate('visits')
+  }
+  useEffect(() => {
+    function syncView() {
+      if (location.hash === '#visites' && page !== 'visits') navigate('visits')
+      else if (location.hash !== '#visites' && page === 'visits') navigate('calendar')
+    }
+    window.addEventListener('hashchange', syncView)
+    return () => window.removeEventListener('hashchange', syncView)
+  }, [page])
   function calendar(d: number) {
     setDay(d)
     navigate('calendar')
@@ -361,6 +380,7 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
               >
                 <Icon />
                 <span>{title}</span>
+                {k === 'visits' && visits.unfinished > 0 && <b>{visits.unfinished}</b>}
               </button>
             )
           })}
@@ -451,6 +471,9 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
         {!modal && err}
         <div className="workbody">
           <div className="surface">
+            {page === 'visits' && (
+              <Visits session={visits} slots={slots} catalog={activeCatalog} onCalendar={calendar} />
+            )}
             {page === 'today' && (
               <Today
                 state={state}
@@ -508,6 +531,7 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
             {(page === 'participants' || page === 'studies' || page === 'resources') && (
               <>
                 <Directory
+                  onVisit={openVisit}
                   onAmend={() => incident({ kind: 'amend', visit: 'P', window: agenda.windows.P })}
                   view={page}
                   slots={slots}
@@ -588,7 +612,10 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
               <section className="page">
                 <div className="eyebrow">Traçabilitat · Coordinació</div>
                 <h1>Historial de decisions</h1>
-                {!history.length && <p>Les decisions de la unitat apareixeran aquí.</p>}
+                <VisitHistory session={visits} catalog={activeCatalog} open={openVisit} />
+                {!history.length && !Object.values(visits.book).some((v) => v.approval) && (
+                  <p>Les decisions de la unitat apareixeran aquí.</p>
+                )}
                 {history.map((h) => (
                   <details className="record" key={h.id} open={receipt === h.id || undefined}>
                     <summary>
@@ -726,6 +753,11 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
                   {clock(slot.start + slot.duration + 10)}
                 </p>
                 <div className="actions">
+                  {slot.study === STUDY && (
+                    <button className="btn" onClick={() => openVisit(slot)}>
+                      <ClipboardCheck /> Obre visita
+                    </button>
+                  )}
                   <button className="btn" onClick={() => calendar(Math.floor(slot.start / 1440))}>
                     Ves al calendari
                   </button>
@@ -773,8 +805,8 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
             {modal === 'reset' && (
               <>
                 <p>
-                  Es restauraran les 503 cites inicials i s’esborraran les decisions, els bloquejos i les
-                  propostes de la demo.
+                  Es restauraran les 503 cites inicials i s’esborraran les decisions, els bloquejos, les
+                  propostes i els registres de visita d’aquesta pestanya.
                 </p>
                 <button
                   className="btn primary"
@@ -783,6 +815,7 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
                       const data = await api<Snapshot>('reset', {})
                       client.setQueryData(['state'], data)
                       save([])
+                      visits.reset()
                       navigate('calendar')
                       notify('Demo reiniciada')
                     })

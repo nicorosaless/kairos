@@ -318,6 +318,16 @@
     padding: 8px 12px;
   }
 }
+@media (min-height: 880px) and (max-height: 940px) {
+  .show .review .tradeoff p {
+    margin-block: 6px;
+  }
+  .show .review .validation-note {
+    padding: 0;
+    margin-top: 8px;
+    border: 0;
+  }
+}
 @media (max-height: 879px) {
   .show .review .seg button {
     padding-block: 6px;
