@@ -1,55 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, ArrowRight, Maximize, Minimize, RotateCcw, X } from 'lucide-react'
-import { api, clock, stamp, task, who, type Catalog, type Proposal, type Slot } from './types'
-import { Impact } from './Impact'
-import { Review, Shortfall } from './Panels'
-import { Calls } from './Calls'
+import { ArrowLeft, ArrowRight, Maximize, Minimize, X } from 'lucide-react'
+import type { Catalog } from './types'
 import { Metrics } from './Metrics'
 import './presentation.css'
 
-const steps = ['El repte', 'Avaria del PET', 'El model', 'Planificació', 'Capacitat', 'Pilot']
+const steps = ['El repte', 'La mètrica', 'El model', 'Planificació', 'Capacitat']
 const last = steps.length - 1
-type Scenario = Proposal & { originals: Slot[] }
-
-function Schedule({ slots }: { slots: Slot[] }) {
-  return (
-    <div className="show-schedule">
-      {[...slots]
-        .sort((a, b) => a.start - b.start)
-        .map((s) => (
-          <div key={s.id}>
-            <time>
-              {clock(s.start)}–{clock(s.start + s.duration)}
-            </time>
-            <b>
-              {task(s)}
-              <small>{who(s)}</small>
-            </b>
-            <span>{s.resources.join(' · ')}</span>
-          </div>
-        ))}
-    </div>
-  )
-}
-
-function Details({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    ref.current?.showModal()
-  }, [])
-  return (
-    <dialog ref={ref} aria-label={title} className="show-dialog" onClose={close}>
-      <div className="row">
-        <h2>{title}</h2>
-        <button className="icon" aria-label="Tanca el detall" onClick={() => ref.current?.close()}>
-          <X />
-        </button>
-      </div>
-      {children}
-    </dialog>
-  )
-}
 
 function Model() {
   return (
@@ -128,98 +84,14 @@ function Model() {
   )
 }
 
-function Outage() {
-  const query = useQuery({
-    queryKey: ['presentation', 'extended'],
-    queryFn: () => api<Scenario>('presentation?extended=true', {}),
-    staleTime: Infinity,
-  })
-  if (query.isError)
-    return (
-      <button className="btn" onClick={() => query.refetch()}>
-        Torna a calcular el dèficit
-      </button>
-    )
-  if (!query.data) return <p role="status">Comprovant la capacitat conjunta…</p>
-  return query.data.deficits?.length ? (
-    <Shortfall findings={query.data.deficits} />
-  ) : (
-    <p>{query.data.issue ?? 'No s’ha demostrat cap dèficit.'}</p>
-  )
-}
-
-function Repair({
-  proposal,
-  index,
-  choose,
-}: {
-  proposal: Scenario
-  index: number
-  choose: (i: number) => void
-}) {
-  const [detail, open] = useState<number | 'calls'>()
-  const option = proposal.options[index]
-  return (
-    <>
-      <Impact proposal={proposal} index={index} onDay={open} />
-      <Review
-        p={proposal}
-        index={index}
-        setIndex={choose}
-        focus={open}
-        impactView
-        previewCalls={() => open('calls')}
-      />
-      {detail !== undefined && (
-        <Details
-          title={
-            detail === 'calls'
-              ? 'Missatges a les famílies'
-              : 'Agenda proposada · ' + stamp(detail * 1440).slice(0, 5)
-          }
-          close={() => open(undefined)}
-        >
-          {detail === 'calls' ? (
-            <Calls proposal={proposal} index={index} current preview />
-          ) : (
-            <Schedule slots={option.agenda.slots.filter((s) => Math.floor(s.start / 1440) === detail)} />
-          )}
-        </Details>
-      )}
-    </>
-  )
-}
-
 export function Presentation({ logo, catalog }: { logo: ReactNode; catalog: Catalog }) {
   const [step, go] = useState(0)
-  const [index, choose] = useState(0)
-  const [extended, showExtended] = useState(false)
   const [full, setFull] = useState(false)
   const [denied, setDenied] = useState(false)
   const root = useRef<HTMLElement>(null)
-  const query = useQuery({
-    queryKey: ['presentation', 'pet'],
-    queryFn: () => api<Scenario>('presentation', {}),
-    staleTime: Infinity,
-    gcTime: 0,
-  })
-  const scenario = query.data
-  function restart() {
-    choose(0)
-    go(0)
-    void query.refetch()
-  }
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (
-        e.altKey ||
-        e.ctrlKey ||
-        e.metaKey ||
-        e.shiftKey ||
-        e.defaultPrevented ||
-        document.querySelector('dialog[open]')
-      )
-        return
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return
       if (e.key === 'Escape') {
         if (!document.fullscreenElement) location.hash = 'app'
         return
@@ -256,21 +128,6 @@ export function Presentation({ logo, catalog }: { logo: ReactNode; catalog: Cata
       setDenied(true)
     }
   }
-  const problem = query.isError || (scenario && !scenario.options.length)
-  const retry = (
-    <div role="alert">
-      <p>{scenario?.issue ?? 'No s’ha pogut calcular l’alternativa.'}</p>
-      <button
-        className="btn"
-        onClick={() => {
-          choose(0)
-          void query.refetch()
-        }}
-      >
-        Torna-ho a provar
-      </button>
-    </div>
-  )
   return (
     <main className="show" ref={root}>
       <header className="show-header">
@@ -306,93 +163,68 @@ export function Presentation({ logo, catalog }: { logo: ReactNode; catalog: Cata
       </header>
       <div className="show-stage" key={step}>
         {step === 0 && (
-          <section className="show-bookend">
-            <div>
-              <div className="show-kicker">Unitat de Memòria · Sant Pau</div>
-              <h1>
-                El PET s’ha avariat.
-                <br />
-                Qui haurà de tornar a l’hospital?
-              </h1>
-              <p>
-                Un canvi en una prova pot obligar tota una família a tornar un altre dia. Kairos
-                recalcula l’agenda en directe amb CP-SAT i un auditor independent revisa les regles del
-                protocol.
-              </p>
-              <button className="btn primary" onClick={() => go(1)}>
-                Compara les alternatives <ArrowRight />
-              </button>
+          <section className="show-simple">
+            <div className="show-kicker">Unitat de Memòria · Sant Pau</div>
+            <h1>Menys viatges a l’hospital.</h1>
+            <p>
+              Assajos d’Alzheimer: cada prova és un dia que el pacient i el seu acompanyant han de venir.
+              Kairos planifica les cites perquè vinguin els menys dies possibles, sense trencar cap regla
+              del protocol.
+            </p>
+            <div className="show-facts">
+              <div>
+                <b>15</b>
+                <span>pacients</span>
+              </div>
+              <div>
+                <b>2</b>
+                <span>assajos</span>
+              </div>
+              <div>
+                <b>503</b>
+                <span>cites</span>
+              </div>
+              <div>
+                <b>12</b>
+                <span>regles obligatòries</span>
+              </div>
             </div>
-            <article className="show-card">
-              <div className="show-kicker">Dimecres 3 de febrer de 2027</div>
-              <h2>
-                <i /> PET01 fora de servei
-              </h2>
-              {query.isFetching ? (
-                <p role="status">Calculant les alternatives…</p>
-              ) : problem ? (
-                retry
-              ) : (
-                scenario && (
-                  <>
-                    <Schedule slots={scenario.originals} />
-                    <p>
-                      {scenario.affected.length} cites directament afectades · {scenario.options.length}{' '}
-                      {scenario.options.length === 1
-                        ? 'alternativa verificada'
-                        : 'alternatives verificades'}
-                    </p>
-                  </>
-                )
-              )}
-            </article>
+          </section>
+        )}
+        {step === 1 && (
+          <section className="show-simple">
+            <div className="show-kicker">La mètrica</div>
+            <h1>Comptem dies, no cites.</h1>
+            <p>
+              <b>Dia-persona</b>: cada dia que una persona ha de venir a l’hospital. Tres proves en tres
+              dies són tres viatges. Les mateixes proves agrupades en un dia, un sol viatge.
+            </p>
+            <div className="show-days">
+              <div>
+                <small>A mà · primer forat lliure</small>
+                <div className="show-row">
+                  <i>Analítica</i>
+                  <i>RM</i>
+                  <i>Neurologia</i>
+                </div>
+                <b>3 dies-persona</b>
+              </div>
+              <div className="is-good">
+                <small>Kairos · agrupa respectant l’ordre</small>
+                <div className="show-row">
+                  <i>Analítica · RM · Neurologia</i>
+                </div>
+                <b>1 dia-persona</b>
+              </div>
+            </div>
+            <p className="show-then">
+              Després, a igualtat de dies: tocar el mínim de cites ja confirmades i moure el mínim les
+              hores.
+            </p>
           </section>
         )}
         {step === 2 && <Model />}
         {(step === 3 || step === 4) && <Metrics catalog={catalog} capacity={step === 4} />}
-        {step === 1 &&
-          (query.isFetching ? (
-            <div className="loading" role="status">
-              Recalculant les cites…
-            </div>
-          ) : problem ? (
-            <div className="loading">{retry}</div>
-          ) : (
-            scenario && <Repair proposal={scenario} index={index} choose={choose} />
-          ))}
-        {step === last && (
-          <section className="show-bookend">
-            <div>
-              <div className="show-kicker">Proposta de pilot · Unitat de Memòria</div>
-              <h1>Quatre setmanes amb coordinació.</h1>
-              <p>
-                Amb autorització de Sant Pau, compararíem les propostes amb les decisions de l’equip
-                sense modificar l’agenda clínica. Primer cal saber si Imatge ofereix franges o assigna
-                cites tancades.
-              </p>
-              <button className="btn" onClick={() => showExtended(true)}>
-                I si el PET falla durant 59 dies? <ArrowRight />
-              </button>
-            </div>
-            <article className="show-card">
-              <div className="show-kicker">Què mesuraríem per incidència?</div>
-              <h2>Temps de coordinació</h2>
-              <p>Minuts de treball fins a tenir una alternativa revisada.</p>
-              <h2>Dies afegits per persona</h2>
-              <p>Qui ha de tornar i quants dies més.</p>
-              <h2>Compliment del protocol</h2>
-              <p>Objectiu de zero infraccions. Coordinació valida cada canvi.</p>
-            </article>
-            {extended && (
-              <Details
-                title="PET01 · Tancament de 59 dies des de l’01/02"
-                close={() => showExtended(false)}
-              >
-                <Outage />
-              </Details>
-            )}
-          </section>
-        )}
       </div>
       <footer className="show-footer">
         <span>Porks in Paris · Dades sintètiques · Sense ús clínic</span>
@@ -403,9 +235,9 @@ export function Presentation({ logo, catalog }: { logo: ReactNode; catalog: Cata
           {step + 1} / {steps.length}
         </b>
         {step === last ? (
-          <button className="btn primary" onClick={restart}>
-            <RotateCcw /> Torna a començar
-          </button>
+          <a className="btn primary" href="#app">
+            Passa a la demo <ArrowRight />
+          </a>
         ) : (
           <button className="btn primary" onClick={() => go(step + 1)}>
             {steps[step + 1]} <ArrowRight />
