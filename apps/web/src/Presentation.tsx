@@ -174,7 +174,7 @@ function Repair({
         <Details
           title={
             detail === 'calls'
-              ? 'Revisió de coordinació'
+              ? 'Missatges a les famílies'
               : 'Agenda proposada · ' + stamp(detail * 1440).slice(0, 5)
           }
           close={() => open(undefined)}

@@ -218,3 +218,9 @@
   color: var(--sms-blue) !important;
   font-weight: 600;
 }
+
+.sms-row-top b small {
+  font-weight: 400;
+  color: #8a8a8e;
+  font-size: 13px;
+}

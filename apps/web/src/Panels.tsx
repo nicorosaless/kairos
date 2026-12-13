@@ -1,4 +1,6 @@
 import { DateField } from './DateField'
+import { Calls } from './Calls'
+import { nameOf } from './names'
 import { useState } from 'react'
 import {
   ArrowRight,
@@ -166,6 +168,8 @@ export function Review({
 )) {
   const [reason, setReason] = useState('')
   const opt = p.options[index]
+  const first = [...new Set(opt?.changes.map((c) => nameOf(c.after).split(' ')[0]) ?? [])]
+  const recipients = first.length > 1 ? first.slice(0, -1).join(', ') + ' i ' + first.at(-1) : first[0]
   const extraDays = (o: typeof opt) => Object.values(o.days).reduce((a, d) => a + Math.max(0, d), 0)
   const alternate = p.options.length === 2 ? p.options[1 - index] : undefined
   const tradeoff = alternate && extraDays(alternate) !== extraDays(opt)
@@ -270,6 +274,7 @@ export function Review({
               </div>
             )}
             {impactView && <TightWindows {...opt} />}
+            {p.id && !chained && <Calls proposal={p} index={index} current preview />}
             {impactView && (
               <small className="validation-note">
                 Un auditor independent, sense el solver, ha revisat finestres, recursos, ordre, trasllats
@@ -278,6 +283,14 @@ export function Review({
             )}
           </div>
           <div className="decision">
+            {p.id && !chained && opt.changes.length > 0 && (
+              <small className="recipients">
+                <b>S’enviarà a:</b>{' '}
+                {[...new Map(opt.changes.map((c) => [who(c.after), nameOf(c.after)])).entries()]
+                  .map(([id, name]) => `${name} (${id.split(' ')[1]})`)
+                  .join(', ')}
+              </small>
+            )}
             {opt.status === 'FEASIBLE' && (
               <small>Solució vàlida. La cerca ha arribat al límit de temps.</small>
             )}
@@ -287,8 +300,12 @@ export function Review({
                 l’agenda.
               </small>
             ) : 'previewCalls' in actions ? (
-              <button className="btn primary" onClick={actions.previewCalls}>
-                Previsualitza les trucades <ArrowRight />
+              <button
+                className="btn primary to-families"
+                aria-label="Previsualitza els missatges"
+                onClick={actions.previewCalls}
+              >
+                <span>Missatges a {recipients}</span> <ArrowRight />
               </button>
             ) : p.id ? (
               <>

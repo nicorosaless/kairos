@@ -44,7 +44,7 @@ test('Presentació interactiva sense modificar l’agenda', async ({ page, reque
   await page.locator('.kim-when button').first().click()
   await expect(page.getByRole('dialog')).toContainText('Agenda proposada')
   await key('Escape')
-  await button('Previsualitza les trucades').click()
+  await button('Previsualitza els missatges').click()
   await expect(page.locator('.call-person')).toHaveCount(4)
   await expect(page.getByRole('dialog')).toContainText('pendent de validació')
   await button('Tanca el detall').click()

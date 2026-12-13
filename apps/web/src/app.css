@@ -1102,3 +1102,17 @@ label.item:focus-within {
   font-size: 12px;
   color: #b4532a;
 }
+
+.recipients {
+  display: block;
+  line-height: 1.4;
+}
+
+.btn.to-families {
+  white-space: nowrap;
+  min-width: 0;
+}
+.btn.to-families span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

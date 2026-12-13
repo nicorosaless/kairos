@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Copy, Phone } from 'lucide-react'
 import { stamp, task, who, type Change, type Proposal } from './types'
+import { nameOf } from './names'
 
 export function Calls({
   proposal,
@@ -37,13 +38,13 @@ export function Calls({
           after.resources.join(' / ')
         )
       })
-    return { id, text }
+    return { id, name: nameOf(changes[0].after), text }
   })
-  const title = preview ? 'Previsió de trucades' : 'Trucades pendents'
+  const title = preview ? 'Missatges a les famílies' : 'Missatges enviats'
   const summary = [
     'Coordinació · Dades sintètiques · ' + title,
     proposal.title,
-    ...lines.map(({ id, text }) => [id, ...text].join('\n')),
+    ...lines.map(({ id, name, text }) => [`${name} (${id})`, ...text].join('\n')),
   ].join('\n\n')
   async function copy() {
     try {
@@ -64,13 +65,17 @@ export function Calls({
         </button>
       </div>
       <p>
-        {preview ? 'Simulació pendent de validació.' : 'Guió intern de la darrera aprovació.'} Cal
-        confirmar els canvis amb cada persona. No s’ha enviat cap avís.
+        {preview
+          ? 'Simulació pendent de validació. En aprovar, cada família rebrà el seu missatge.'
+          : 'Enviats a l’app de missatges de prova.'}{' '}
+        Noms ficticis · No s’envia cap SMS real.
       </p>
       {status && <span role="status">{status}</span>}
-      {lines.map(({ id, text }) => (
+      {lines.map(({ id, name, text }) => (
         <div key={id} className="call-person">
-          <strong>{id}</strong>
+          <strong>
+            {name} <small>{id}</small>
+          </strong>
           <div>
             {text.map((line, i) => (
               <div key={i}>{line}</div>

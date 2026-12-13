@@ -12,6 +12,7 @@ import {
   type Proposal,
   type Snapshot,
 } from './types'
+import { nameOf } from './names'
 import './sms.css'
 
 // Families' side of a decision: every approved change becomes a text in that person's chat.
@@ -31,7 +32,12 @@ const when = (t: number) => {
 }
 const hour = (iso: string) =>
   new Date(iso).toLocaleTimeString('ca-ES', { hour: '2-digit', minute: '2-digit' })
-const initials = (id: string) => id.replace(/^(\w)\w*\s+P0*(\d+)$/, '$1$2')
+const initials = (name: string) =>
+  name
+    .split(' ')
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 2)
 
 function reasonOf(p: Proposal, catalog: Catalog) {
   const r = p.request
@@ -82,16 +88,19 @@ export function Sms({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
   const [open, setOpen] = useState<string>()
   const [replies, setReplies] = useState<Record<string, Bubble[]>>(load)
   const [busy, setBusy] = useState(false)
+  const names = useMemo(() => new Map<string, string>(), [])
   const end = useRef<HTMLDivElement>(null)
 
   const chats = useMemo(() => {
     const map = new Map<string, Bubble[]>()
+    names.clear()
     for (const h of [...state.history].sort((a, b) => a.at.localeCompare(b.at))) {
       if (h.choice === null) continue
       const opt = h.proposal.options[h.choice]
       const byPerson = new Map<string, Change[]>()
       for (const c of opt.changes) byPerson.set(who(c.after), [...(byPerson.get(who(c.after)) ?? []), c])
       for (const [id, changes] of byPerson) {
+        names.set(id, nameOf(changes[0].after))
         const last = changes.reduce((a, b) => (b.after.start > a.after.start ? b : a))
         map.set(id, [
           ...(map.get(id) ?? []),
@@ -183,9 +192,12 @@ export function Sms({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
             <ChevronLeft /> Xats
           </button>
           <div className="sms-who">
-            <span className="sms-avatar">{initials(open)}</span>
-            <b>Família {open.split(' ')[1]}</b>
-            <small>{open.split(' ')[0] === 'NEURO' ? 'NEURO-RUTA-02' : 'IMAGEN-PILOTO'}</small>
+            <span className="sms-avatar">{initials(names.get(open) ?? open)}</span>
+            <b>{names.get(open) ?? open}</b>
+            <small>
+              {open.split(' ')[1]} · {open.split(' ')[0] === 'NEURO' ? 'NEURO-RUTA-02' : 'IMAGEN-PILOTO'}{' '}
+              · nom fictici
+            </small>
           </div>
         </header>
         <main className="sms-thread" aria-live="polite">
@@ -232,10 +244,12 @@ export function Sms({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
           const last = bubbles[bubbles.length - 1]
           return (
             <button key={id} className="sms-row" onClick={() => setOpen(id)}>
-              <span className="sms-avatar">{initials(id)}</span>
+              <span className="sms-avatar">{initials(names.get(id) ?? id)}</span>
               <span className="sms-row-main">
                 <span className="sms-row-top">
-                  <b>Família {id.split(' ')[1]}</b>
+                  <b>
+                    {names.get(id) ?? id} <small>{id.split(' ')[1]}</small>
+                  </b>
                   <time>{hour(last.at)}</time>
                 </span>
                 <span className="sms-preview">
