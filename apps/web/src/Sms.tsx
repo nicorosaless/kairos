@@ -21,7 +21,7 @@ type Bubble = {
   from: 'unit' | 'family'
   text: string
   at: string
-  reply?: { slot: string; day: number }
+  reply?: { slot: string; day: number; decision: string; person: string }
 }
 
 const WD = ['dg', 'dl', 'dt', 'dc', 'dj', 'dv', 'ds']
@@ -114,7 +114,12 @@ export function Sms({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
               opt.days[`${last.after.study}:${last.after.pid}`] ?? 0,
               catalog,
             ),
-            reply: { slot: last.after.id, day: Math.floor(last.after.start / 1440) },
+            reply: {
+              slot: last.after.id,
+              day: Math.floor(last.after.start / 1440),
+              decision: h.id,
+              person: `${last.after.study}:${last.after.pid}`,
+            },
           },
         ])
       }
@@ -163,6 +168,10 @@ export function Sms({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
     if (!lastUnit?.reply || busy) return
     const now = new Date().toISOString()
     add(id, { key: now, from: 'family', at: now, text: yes ? 'CONFIRMO' : 'NO PUC' })
+    const { decision, person } = lastUnit.reply
+    void api('replies', { decision, person, answer: yes ? 'confirm' : 'decline' })
+      .then(() => client.invalidateQueries({ queryKey: ['replies'] }))
+      .catch(() => undefined)
     if (yes) return
     setBusy(true)
     let text = 'Gràcies. Busquem una alternativa i us escriurem aviat.'

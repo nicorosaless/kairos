@@ -149,6 +149,7 @@ export function Review({
   focus,
   impactView,
   chained = false,
+  applyChain,
   ...actions
 }: {
   p: Proposal
@@ -157,6 +158,7 @@ export function Review({
   focus: (d: number) => void
   impactView: boolean
   chained?: boolean
+  applyChain?: () => void
 } & (
   | { previewCalls: () => void }
   | {
@@ -274,7 +276,7 @@ export function Review({
               </div>
             )}
             {impactView && <TightWindows {...opt} />}
-            {p.id && !chained && <Calls proposal={p} index={index} current preview />}
+            {(p.id || chained) && <Calls proposal={p} index={index} current preview />}
             {impactView && (
               <small className="validation-note">
                 Un auditor independent, sense el solver, ha revisat finestres, recursos, ordre, trasllats
@@ -283,7 +285,7 @@ export function Review({
             )}
           </div>
           <div className="decision">
-            {p.id && !chained && opt.changes.length > 0 && (
+            {(p.id || chained) && opt.changes.length > 0 && (
               <small className="recipients">
                 <b>S’enviarà a:</b>{' '}
                 {[...new Map(opt.changes.map((c) => [who(c.after), nameOf(c.after)])).entries()]
@@ -295,10 +297,17 @@ export function Review({
               <small>Solució vàlida. La cerca ha arribat al límit de temps.</small>
             )}
             {chained ? (
-              <small>
-                Seqüència simulada: cada incidència parteix de l’opció triada a l’anterior. No modifica
-                l’agenda.
-              </small>
+              <>
+                <small>
+                  Seqüència: cada incidència parteix de l’opció triada a l’anterior. Res no canvia fins
+                  que l’apliquis.
+                </small>
+                {applyChain && (
+                  <button className="btn primary" onClick={applyChain}>
+                    <Check /> Aplica la seqüència i envia els missatges
+                  </button>
+                )}
+              </>
             ) : 'previewCalls' in actions ? (
               <button
                 className="btn primary to-families"

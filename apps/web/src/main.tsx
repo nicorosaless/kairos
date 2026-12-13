@@ -15,6 +15,7 @@ import {
   History,
   Inbox,
   ChevronDown,
+  Bell,
   Layers3,
   MessageCircle,
   LoaderCircle,
@@ -56,6 +57,8 @@ import { Calls } from './Calls'
 import { Landing } from './Landing'
 import { Presentation } from './Presentation'
 import { Sms } from './Sms'
+import { familyStatus, type Reply } from './family'
+import { nameOf } from './names'
 import { Visits, VisitHistory } from './Visits'
 import { STUDY, useVisits, type Selection } from './visitModel'
 
@@ -71,11 +74,20 @@ const pages = {
   simulations: ['Simulacions', FlaskConical],
   capacity: ['Capacitat', ChartNoAxesColumn],
   history: ['Historial', History],
+  alerts: ['Avisos', Bell],
   settings: ['Dades i ajustos', Settings2],
 } as const
 type Page = keyof typeof pages
 // The workspace shows what coordination operates on. Planning, capacity and the model live in #demo.
-const primary: Page[] = ['calendar', 'participants', 'visits', 'studies', 'resources', 'history']
+const primary: Page[] = [
+  'calendar',
+  'alerts',
+  'participants',
+  'visits',
+  'studies',
+  'resources',
+  'history',
+]
 type Modal = 'search' | 'incident' | 'simulate' | 'slot' | 'reset' | 'amend' | null
 const client = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true } } })
 const example: EventSpec = { kind: 'block', resource: 'PET01', day: 3, length: 1 }
@@ -132,6 +144,13 @@ function App() {
   return <Workspace state={stateQuery.data} catalog={catalogQuery.data} />
 }
 function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
+  const repliesQuery = useQuery({
+    queryKey: ['replies'],
+    queryFn: () => fetch('/api/replies').then((r) => r.json() as Promise<Reply[]>),
+    refetchInterval: 3000,
+  })
+  const replies = repliesQuery.data ?? []
+  const [seen, setSeen] = useState(0)
   const [page, setPage] = useState<Page>(() => (location.hash === '#visites' ? 'visits' : 'calendar'))
   const visits = useVisits()
   const [modal, open] = useState<Modal>(null)
@@ -187,6 +206,7 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
     return [Math.max(1, d0 + Number(visit.dia_min)), d0 + Number(visit.dia_max)]
   }
   function navigate(next: Page) {
+    if (next === 'alerts') setSeen(replies.length)
     if (next === 'visits' && location.hash !== '#visites') location.hash = 'visites'
     if (next !== 'visits' && location.hash === '#visites') location.hash = 'app'
     setChain(undefined)
@@ -274,6 +294,21 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
       const k = Math.min(at, steps.length - 1)
       review(steps[k])
       setChain({ events, steps, at: k })
+    })
+  }
+  function applyChain() {
+    if (!chain) return
+    const { events, steps } = chain
+    action(async () => {
+      const next = await api<Snapshot & { applied: number }>('sequence/apply', {
+        revision,
+        events: events.map((e) => ({ ...e, revision })),
+        choices: steps.map((s) => s.selected ?? 0),
+      })
+      client.setQueryData(['state'], next)
+      closeReview()
+      navigate('history')
+      notify(`${next.applied} incidències aplicades · Missatges enviats a les famílies`)
     })
   }
   function showStep(k: number) {
@@ -381,6 +416,9 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
                 <Icon />
                 <span>{title}</span>
                 {k === 'visits' && visits.unfinished > 0 && <b>{visits.unfinished}</b>}
+                {k === 'alerts' && replies.length > seen && page !== 'alerts' && (
+                  <b>{replies.length - seen}</b>
+                )}
               </button>
             )
           })}
@@ -526,6 +564,7 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
                 onMove={(s, t) => incident({ kind: 'move', slot: s.id, start: t })}
                 onBlock={block}
                 windowOf={windowOf}
+                family={familyStatus(history, replies)}
               />
             )}
             {(page === 'participants' || page === 'studies' || page === 'resources') && (
@@ -608,6 +647,47 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
                 ))}
               </section>
             )}
+            {page === 'alerts' && (
+              <section className="page alerts">
+                <div className="eyebrow">Missatges · Famílies</div>
+                <h1>Avisos</h1>
+                <p>Respostes de les famílies als canvis aprovats. Noms ficticis · Dades sintètiques.</p>
+                {!replies.length && <p>Encara no ha respost cap família.</p>}
+                {[...replies]
+                  .sort((a, b) => b.at.localeCompare(a.at))
+                  .map((r) => {
+                    const [study, pid] = r.person.split(':')
+                    const decision = history.find((h) => h.id === r.decision)
+                    const proposal =
+                      r.answer === 'decline'
+                        ? pending.find((x) => x.affected.some((id) => id.startsWith(r.person + ':')))
+                        : undefined
+                    return (
+                      <article key={r.decision + r.person} className={'alert is-' + r.answer}>
+                        <i>{r.answer === 'confirm' ? '✓' : '✕'}</i>
+                        <div>
+                          <b>
+                            {nameOf({ study, pid })} <small>{pid}</small>{' '}
+                            {r.answer === 'confirm' ? 'confirma el canvi' : 'no hi pot anar'}
+                          </b>
+                          <small>
+                            {decision?.title ?? 'Decisió anterior'} ·{' '}
+                            {new Date(r.at).toLocaleTimeString('ca-ES', {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </small>
+                        </div>
+                        {proposal && (
+                          <button className="btn primary" onClick={() => review(proposal)}>
+                            Revisa l’alternativa
+                          </button>
+                        )}
+                      </article>
+                    )
+                  })}
+              </section>
+            )}
             {page === 'history' && (
               <section className="page">
                 <div className="eyebrow">Traçabilitat · Coordinació</div>
@@ -681,6 +761,7 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
               index={choice}
               setIndex={pickOption}
               chained={!!chain}
+              applyChain={chain && applyChain}
               focus={focusDay}
               impactView={view === 'impact'}
               decide={decide}

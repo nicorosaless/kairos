@@ -10,6 +10,7 @@ from contextlib import asynccontextmanager
 from copy import deepcopy
 from multiprocessing import get_context
 from pathlib import Path
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Response
 from fastapi.responses import JSONResponse
@@ -226,8 +227,50 @@ def decide(identifier: str, body: Decision):
     return app.state.store.decide(identifier, body.choice, body.reason.strip())
 
 
+@app.post("/api/sequence/apply")
+def apply_sequence(body: Sequence):
+    """Approve a chain step by step, each on the schedule left by the previous one."""
+    applied = 0
+    for k, event in enumerate(body.events):
+        event.revision = state()["revision"]
+        result = simulate(event)
+        if not result["options"]:
+            break
+        stored = app.state.store.propose(event.revision, result)
+        choice = min(body.choices[k] if k < len(body.choices) else 0, len(result["options"]) - 1)
+        decide(stored["id"], Decision(choice=choice, reason=f"Seqüència · pas {k + 1}"))
+        applied += 1
+    return {**state(), "applied": applied}
+
+
+class Reply(BaseModel):
+    decision: str
+    person: str
+    answer: Literal["confirm", "decline"]
+
+
+# Families' answers to the demo messages. In memory: a restart or a reset forgets them.
+REPLIES: list[dict] = []
+
+
+@app.get("/api/replies")
+def replies():
+    return REPLIES
+
+
+@app.post("/api/replies")
+def reply(body: Reply):
+    from datetime import UTC, datetime
+
+    item = {**body.model_dump(), "at": datetime.now(UTC).isoformat()}
+    REPLIES[:] = [r for r in REPLIES if (r["decision"], r["person"]) != (body.decision, body.person)]
+    REPLIES.append(item)
+    return item
+
+
 @app.post("/api/reset")
 def reset():
+    REPLIES.clear()
     return app.state.store.reset()
 
 

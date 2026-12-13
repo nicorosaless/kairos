@@ -1242,3 +1242,55 @@
   outline: 2px solid #c0392b;
   outline-offset: 1px;
 }
+
+.kc-block.fam-ok,
+.kc-block.fam-wait,
+.kc-block.fam-no {
+  overflow: visible;
+}
+.kc-block.fam-ok::after,
+.kc-block.fam-wait::after,
+.kc-block.fam-no::after,
+.kc-fam::before {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font:
+    700 9px/1 system-ui,
+    sans-serif;
+  color: white;
+  box-shadow: 0 0 0 1.5px white;
+  z-index: 3;
+}
+.kc-fam {
+  position: relative;
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  vertical-align: -3px;
+  margin-left: 6px;
+}
+.kc-fam::before {
+  top: 0;
+  right: 0;
+}
+.fam-ok::after,
+.kc-fam.fam-ok::before {
+  content: '✓';
+  background: #1f8a4c;
+}
+.fam-wait::after,
+.kc-fam.fam-wait::before {
+  content: '…';
+  background: #c48a12;
+}
+.fam-no::after,
+.kc-fam.fam-no::before {
+  content: '✕';
+  background: #c0392b;
+}

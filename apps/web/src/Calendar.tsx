@@ -40,6 +40,8 @@ export interface CalendarProps {
   onBlock: (resource: string, day: number) => void
   /** Protocol date range of an appointment, shown while it is dragged. */
   windowOf?: (slot: Slot) => readonly [number, number] | null
+  /** Whether each family has confirmed the appointments that were moved for them. */
+  family?: Record<string, 'ok' | 'wait' | 'no'>
 }
 
 /* ───────────────────────── temps ───────────────────────── */
@@ -364,6 +366,7 @@ export function Calendar({
   onMove,
   onBlock,
   windowOf,
+  family = {},
 }: CalendarProps) {
   const [view, setView] = useState<View>('setmana')
   const [group, setGroup] = useState<Group>('persones')
@@ -1391,6 +1394,7 @@ export function Calendar({
                         it.w < 26 && 'is-tiny',
                         it.w >= 26 && it.w < 58 && 'is-narrow',
                         s.confirmed && 'is-confirmed',
+                        family[s.id] && 'fam-' + family[s.id],
                         it.entry.kind === 'moved' && 'is-moved',
                         it.entry.kind === 'new' && 'is-new',
                         draggable && 'is-draggable',
@@ -1497,6 +1501,10 @@ export function Calendar({
         {!timeline && <span>Intensitat = minuts ocupats · clica una casella per obrir-la</span>}
         <span className="kc-foot-legend">
           <Pin size={10} aria-hidden /> confirmada
+        </span>
+        <span className="kc-foot-legend">
+          <i className="kc-fam fam-ok" /> família confirma <i className="kc-fam fam-wait" /> sense
+          resposta <i className="kc-fam fam-no" /> no pot
         </span>
       </footer>
 

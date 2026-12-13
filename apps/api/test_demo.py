@@ -231,3 +231,25 @@ def test_incidents_chain_on_the_chosen_schedule(client):
         assert len(option["agenda"]["blocks"]) == 2
         verify(option["agenda"])
     assert client.get("/api/state").json() == before
+
+
+def test_family_replies_are_kept_until_reset(client):
+    body = {"decision": "d1", "person": "NEURO-RUTA-02:P005", "answer": "confirm"}
+    assert client.post("/api/replies", json=body).status_code == 200
+    client.post("/api/replies", json={**body, "answer": "decline"})
+    assert [r["answer"] for r in client.get("/api/replies").json()] == ["decline"]
+    client.post("/api/reset")
+    assert client.get("/api/replies").json() == []
+
+
+def test_a_sequence_can_be_applied_step_by_step(client):
+    rev = client.get("/api/state").json()["revision"]
+    events = [
+        {"revision": rev, "kind": "block", "day": 3, "resource": "PET01"},
+        {"revision": rev, "kind": "block", "day": 2, "resource": "RM01"},
+    ]
+    after = client.post("/api/sequence/apply", json={"revision": rev, "events": events, "choices": [1, 0]}).json()
+    assert after["applied"] == 2 and len(after["history"]) == 2
+    assert after["history"][-1]["choice"] == 1 or after["history"][0]["choice"] == 1
+    verify(after["agenda"])
+    assert len(after["agenda"]["blocks"]) == 2
