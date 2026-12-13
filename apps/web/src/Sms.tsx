@@ -119,6 +119,17 @@ export function Sms({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
     return [...map].sort((a, b) => b[1][b[1].length - 1].at.localeCompare(a[1][a[1].length - 1].at))
   }, [state.history, replies, catalog])
 
+  // A demo reset empties the history: forget the replies typed on this phone too.
+  useEffect(() => {
+    if (state.history.length || !Object.keys(replies).length) return
+    setReplies({})
+    try {
+      localStorage.removeItem(STORE)
+    } catch {
+      /* nothing stored */
+    }
+  }, [state.history.length, replies])
+
   const thread = chats.find(([id]) => id === open)?.[1] ?? []
   const lastUnit = [...thread].reverse().find((b) => b.from === 'unit')
   const answered = lastUnit && thread.some((b) => b.from === 'family' && b.at > lastUnit.at)
