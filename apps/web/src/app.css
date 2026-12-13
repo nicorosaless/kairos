@@ -1144,6 +1144,9 @@ label.item:focus-within {
 .alerts .alert.is-decline > i {
   background: #c0392b;
 }
+.alerts .alert.is-rescheduled > i {
+  background: #315b77;
+}
 .alerts .alert div {
   flex: 1;
   display: flex;

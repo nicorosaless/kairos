@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test'
+import { stamp, type Snapshot } from '../src/types'
+import type { Reply } from '../src/family'
 test.beforeEach(async ({ page, request }) => {
   await request.post('/api/reset')
   await page.goto('/')
@@ -220,6 +222,34 @@ test('Missatges: la família rep el canvi i la seva resposta torna a Kairos', as
   const state = await (await request.get('/api/state')).json()
   expect(state.pending).toHaveLength(1)
   expect(state.pending[0].title).toContain('Absència')
+})
+
+test('La petició inicial mostra la cita reprogramada i no torna a demanar una alternativa', async ({
+  page,
+  request,
+}) => {
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await button('Avisos').click()
+  await button('Busca una alternativa').click()
+  await expect(page.getByLabel('Primer dia')).toHaveValue('2027-02-05')
+  await expect(page.locator('.affected')).toContainText('P005')
+  await button('Calcula la proposta').click()
+  await page.getByPlaceholder('Motiu de la decisió').fill('Petició de la família')
+  await button('Aprova els canvis').click()
+  await expect(page.locator('.record')).toHaveCount(1)
+  const state: Snapshot = await (await request.get('/api/state')).json()
+  const [message]: Reply[] = await (await request.get('/api/replies')).json()
+  const slot = state.agenda.slots.find((s) => s.id === message.slot)!
+  expect(Math.floor(slot.start / 1440)).not.toBe(message.day)
+  await button('Avisos').click()
+  await expect(page.locator('.alert q')).toHaveText(message.text!)
+  await expect(page.locator('.alert.is-rescheduled')).toContainText(stamp(slot.start))
+  await expect(button('Busca una alternativa')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Reinicia la demo' }).first().click()
+  await button('Restaura l’agenda inicial').click()
+  await expect(page.locator('.top > b')).toHaveText('Calendari')
+  await button('Avisos').click()
+  await expect(button('Busca una alternativa')).toBeVisible()
 })
 
 test('Aplicar una seqüència envia els missatges a les famílies', async ({ page, request }) => {

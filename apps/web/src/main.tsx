@@ -662,17 +662,30 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
                   .map((r) => {
                     const [study, pid] = r.person.split(':')
                     const decision = history.find((h) => h.id === r.decision)
+                    // Keep the family's original request, but only offer to move a visit
+                    // that is still scheduled for the day they cannot attend.
+                    const rescheduled =
+                      !r.decision && r.slot && r.day !== undefined
+                        ? slots.find((s) => s.id === r.slot && Math.floor(s.start / 1440) !== r.day)
+                        : undefined
                     const proposal =
-                      r.answer === 'decline'
+                      r.answer === 'decline' && !rescheduled
                         ? pending.find((x) => x.affected.some((id) => id.startsWith(r.person + ':')))
                         : undefined
                     return (
-                      <article key={r.decision + r.person} className={'alert is-' + r.answer}>
-                        <i>{r.answer === 'confirm' ? '✓' : '✕'}</i>
+                      <article
+                        key={r.decision + r.person}
+                        className={'alert is-' + (rescheduled ? 'rescheduled' : r.answer)}
+                      >
+                        <i>{rescheduled ? '↻' : r.answer === 'confirm' ? '✓' : '✕'}</i>
                         <div>
                           <b>
                             {nameOf({ study, pid })} <small>{pid}</small>{' '}
-                            {r.answer === 'confirm' ? 'confirma el canvi' : 'no hi pot anar'}
+                            {rescheduled
+                              ? '· Cita reprogramada · ' + stamp(rescheduled.start)
+                              : r.answer === 'confirm'
+                                ? 'confirma el canvi'
+                                : 'no hi pot anar'}
                           </b>
                           {r.text && <q>{r.text}</q>}
                           <small>
@@ -690,6 +703,7 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
                           </button>
                         ) : (
                           !r.decision &&
+                          !rescheduled &&
                           r.slot && (
                             <button
                               className="btn primary"
