@@ -238,8 +238,9 @@ export function Presentation({ logo, catalog }: { logo: ReactNode; catalog: Cata
                 Qui haurà de tornar a l’hospital?
               </h1>
               <p>
-                Un canvi en una prova pot obligar tota una família a tornar un altre dia. Kairos comprova
-                què es pot reagrupar sense sortir de les finestres del protocol.
+                Un canvi en una prova pot obligar tota una família a tornar un altre dia. Kairos
+                recalcula l’agenda en directe amb CP-SAT i un auditor independent revisa les regles del
+                protocol.
               </p>
               <button className="btn primary" onClick={() => go(2)}>
                 Compara les alternatives <ArrowRight />

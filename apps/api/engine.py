@@ -439,6 +439,20 @@ def solve(agenda, req, free, limit):
     )
 
 
+def window(s, plan, agenda):
+    """Protocol date range of an appointment, in demo days, as the solver sees it."""
+    if s.visit in db.visits:
+        d0 = next(
+            x.date for x in plan if x.pid == s.pid and x.visit == "B" and x.activity == "A09"
+        )
+        if s.visit == "B" and s.activity == "A09":
+            return [d0, d0]
+        lo, hi = (d0 + x for x in db.visits[s.visit])
+    else:
+        lo, hi = (x + 1 for x in agenda["windows"][s.visit])
+    return [max(lo, NOW // DAY), hi]
+
+
 def impact(before, after):
     changes = []
     old = defaultdict(set)
@@ -529,7 +543,11 @@ def propose(source, req):
     for plan, status in results:
         candidate = {**agenda, "slots": [encode(s) for s in plan]}
         verify(candidate)
-        options.append(dict(agenda=candidate, status=status, **impact(slots, plan)))
+        result = impact(slots, plan)
+        moved = {identity(s): s for s in plan}
+        for c in result["changes"]:
+            c["window"] = window(moved[c["after"]["id"]], plan, agenda)
+        options.append(dict(agenda=candidate, status=status, **result))
     if options:
         # Keep the two distinct extremes among verified candidates. A timeout
         # can yield a dominated incumbent, never present it as a trade-off.

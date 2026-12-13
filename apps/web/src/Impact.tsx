@@ -58,7 +58,7 @@ function reason(c: Change, p: Proposal, all: Change[]): Omit<Row, 'c'> {
     }
   if (a.visit === 'S' && a.study.startsWith('NEURO')) {
     if (a.activity === 'A10') return { direct: false, why: 'El tancament ha de ser l’última prova' }
-    if (a.activity === 'A08') return { direct: false, why: 'Cal esperar els informes de RM i PET' }
+    if (a.activity === 'A08') return { direct: false, why: 'Cal esperar els informes previs' }
     if (
       a.activity === 'A04' &&
       others.some((o) => person(o.after) === person(a) && dayOf(o.after.start) === dayOf(c.after.start))
@@ -169,11 +169,17 @@ export function Impact({
               Directa
               <i className="kim-key-to is-effect" />
               Efecte
+              {opt.changes.some((c) => c.window) && (
+                <span className="kim-pair">
+                  <i className="kim-key-window" />
+                  Finestra del protocol
+                </span>
+              )}
               {cols.some(hit) && (
-                <>
+                <span className="kim-pair">
                   <i className="kim-key-hit" />
                   Incidència
-                </>
+                </span>
               )}
             </span>
           </div>
@@ -236,9 +242,12 @@ export function Impact({
                   </span>
                 </div>
                 <ul>
-                  {g.rows.map(({ c: { before: a, after: b }, direct, why }) => {
+                  {g.rows.map(({ c: { before: a, after: b, window: span }, direct, why }) => {
                     const x0 = pos(a.start)
                     const x1 = pos(b.start)
+                    const allowed = span
+                      ? cols.flatMap((d, i) => (d >= span[0] && d <= span[1] ? [i] : []))
+                      : []
                     const open = () => onDay(dayOf(b.start))
                     const tone = direct ? 'is-direct' : 'is-effect'
                     const gone = a.resources.filter((x) => !b.resources.includes(x))
@@ -274,6 +283,15 @@ export function Impact({
                           </div>
                         </div>
                         <div className="kim-track" aria-hidden="true">
+                          {allowed.length > 0 && (
+                            <span
+                              className="kim-window"
+                              style={{
+                                left: (allowed[0] / n) * 100 + '%',
+                                width: ((allowed[allowed.length - 1] - allowed[0] + 1) / n) * 100 + '%',
+                              }}
+                            />
+                          )}
                           <span
                             className={
                               'kim-arc' + (x1 < x0 ? ' is-back' : '') + (x1 === x0 ? ' is-same' : '')

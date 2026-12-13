@@ -135,6 +135,28 @@
   background: var(--kim-effect);
 }
 
+.kim-pair {
+  white-space: nowrap;
+}
+
+.kim-legend .kim-key-window,
+.kim-window {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kim-effect) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kim-effect) 35%, transparent);
+}
+
+.kim-legend .kim-key-window {
+  width: 16px;
+}
+
+.kim-window {
+  position: absolute;
+  top: 50%;
+  height: 18px;
+  transform: translateY(-50%);
+}
+
 .kim-legend .kim-key-hit {
   border-radius: 2px;
   background: var(--kim-hit);

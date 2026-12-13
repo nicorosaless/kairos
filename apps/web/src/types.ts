@@ -53,7 +53,7 @@ export type EventSpec = {
   visit?: string
   window?: [number, number]
 }
-export type Change = { before: Slot; after: Slot }
+export type Change = { before: Slot; after: Slot; window?: [number, number] }
 export type Deficit = {
   scope: string
   resources: string

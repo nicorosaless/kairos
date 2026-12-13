@@ -200,3 +200,14 @@ def test_selection_is_bound_to_the_actual_schedule(client):
     )
     assert changed.status_code == 409
     assert len(client.get("/api/state").json()["pending"]) == 1
+
+
+@pytest.mark.parametrize(("resource", "day"), [("PET01", 3), ("RM01", 2), ("PET01", 10)])
+def test_every_change_shows_the_protocol_window_it_lands_in(client, resource, day):
+    body = {"revision": 0, "kind": "block", "day": day, "resource": resource}
+    options = client.post("/api/simulate", json=body).json()["options"]
+    assert options
+    for option in options:
+        for change in option["changes"]:
+            lo, hi = change["window"]
+            assert lo <= change["after"]["start"] // 1440 <= hi

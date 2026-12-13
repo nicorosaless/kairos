@@ -190,7 +190,7 @@ export function Review({
       ) : (
         <>
           <div className="muted">
-            <ShieldCheck size={15} /> Regles verificades ·{' '}
+            <ShieldCheck size={15} /> CP-SAT · regles del protocol auditades ·{' '}
             {p.seconds.toLocaleString('ca-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} s
           </div>
           {p.options.length > 1 && (
@@ -224,35 +224,42 @@ export function Review({
             {impactView && tradeoff && (
               <div className="tradeoff">
                 <strong>{index === 0 ? 'Què conservem?' : 'Què agrupem?'}</strong>
-                {grouped.slice(0, 3).map(({ before, after }) => {
-                  const target = index === 0 ? before : after
-                  const day = Math.floor(target.start / 1440)
-                  const sameDay = opt.agenda.slots
-                    .filter((s) => who(s) === who(target) && Math.floor(s.start / 1440) === day)
-                    .sort((a, b) => a.start - b.start)
-                  return (
-                    <div key={after.id}>
-                      <p>
-                        {who(target)} ·{' '}
-                        {index === 0
-                          ? 'Es manté la cita de ' +
-                            task(before) +
-                            ' del ' +
-                            stamp(before.start).slice(0, 5)
-                          : 'Es mou ' + task(before) + ' al ' + stamp(after.start).slice(0, 5)}
-                        .
-                      </p>
-                      {sameDay.map((s) => (
-                        <div className="row appointment-detail" key={s.id}>
-                          <span>{task(s)}</span>
-                          <b>
-                            {clock(s.start)}–{clock(s.start + s.duration)}
-                          </b>
-                        </div>
-                      ))}
-                    </div>
-                  )
-                })}
+                {grouped
+                  .filter(({ before, after }, i, all) => {
+                    const pick = (c: { before: Slot; after: Slot }) => (index === 0 ? c.before : c.after)
+                    const key = (s: Slot) => who(s) + ':' + Math.floor(s.start / 1440)
+                    return all.findIndex((c) => key(pick(c)) === key(pick({ before, after }))) === i
+                  })
+                  .slice(0, 3)
+                  .map(({ before, after }) => {
+                    const target = index === 0 ? before : after
+                    const day = Math.floor(target.start / 1440)
+                    const sameDay = opt.agenda.slots
+                      .filter((s) => who(s) === who(target) && Math.floor(s.start / 1440) === day)
+                      .sort((a, b) => a.start - b.start)
+                    return (
+                      <div key={after.id}>
+                        <p>
+                          {who(target)} ·{' '}
+                          {index === 0
+                            ? 'Es manté la cita de ' +
+                              task(before) +
+                              ' del ' +
+                              stamp(before.start).slice(0, 5)
+                            : 'Es mou ' + task(before) + ' al ' + stamp(after.start).slice(0, 5)}
+                          .
+                        </p>
+                        {sameDay.map((s) => (
+                          <div className="row appointment-detail" key={s.id}>
+                            <span>{task(s)}</span>
+                            <b>
+                              {clock(s.start)}–{clock(s.start + s.duration)}
+                            </b>
+                          </div>
+                        ))}
+                      </div>
+                    )
+                  })}
                 <p>
                   {index === 0
                     ? 'Es mouen menys cites. Revisa els dies afegits amb les persones afectades.'
@@ -263,8 +270,8 @@ export function Review({
             {impactView && <TightWindows {...opt} />}
             {impactView && (
               <small className="validation-note">
-                S’han comprovat les finestres, els recursos, l’ordre de les proves i els temps de
-                trasllat. Cal la validació de coordinació.
+                Un auditor independent, sense el solver, ha revisat finestres, recursos, ordre, trasllats
+                i cites confirmades. Cal validació de coordinació.
               </small>
             )}
           </div>
