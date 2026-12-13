@@ -214,7 +214,7 @@ test('Missatges: la família rep el canvi i la seva resposta torna a Kairos', as
   await page.goto('/#sms')
   await expect(page.locator('.sms-row')).toHaveCount(4)
   await page.locator('.sms-row', { hasText: 'P005' }).click()
-  await expect(page.locator('.sms-bubble').first()).toContainText('l’equip de PET no estarà disponible')
+  await expect(page.locator('.sms-bubble.is-out').first()).toContainText('l’equip de PET no estarà disponible')
   await page.getByRole('button', { name: 'NO PUC' }).click()
   await expect(page.locator('.sms-bubble').last()).toContainText('Busquem una alternativa')
   const state = await (await request.get('/api/state')).json()

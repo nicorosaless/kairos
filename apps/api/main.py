@@ -249,8 +249,26 @@ class Reply(BaseModel):
     answer: Literal["confirm", "decline"]
 
 
-# Families' answers to the demo messages. In memory: a restart or a reset forgets them.
-REPLIES: list[dict] = []
+def inbox():
+    """The demo opens with one family asking to change a day, as coordination gets every week."""
+    from datetime import UTC, datetime
+
+    return [
+        {
+            "decision": "",
+            "person": "NEURO-RUTA-02:P005",
+            "answer": "decline",
+            "at": datetime.now(UTC).isoformat(),
+            "text": "Hola, sóc la filla de la Carme Roca. Divendres 5 no la podré acompanyar al PET de les 8. "
+            "Ho podem canviar?",
+            "slot": "NEURO-RUTA-02:P005:S:A06",
+            "day": 5,
+        }
+    ]
+
+
+# Families' messages and answers. In memory: a restart or a reset brings back the opening one.
+REPLIES: list[dict] = inbox()
 
 
 @app.get("/api/replies")
@@ -270,7 +288,7 @@ def reply(body: Reply):
 
 @app.post("/api/reset")
 def reset():
-    REPLIES.clear()
+    REPLIES[:] = inbox()
     return app.state.store.reset()
 
 

@@ -237,9 +237,10 @@ def test_family_replies_are_kept_until_reset(client):
     body = {"decision": "d1", "person": "NEURO-RUTA-02:P005", "answer": "confirm"}
     assert client.post("/api/replies", json=body).status_code == 200
     client.post("/api/replies", json={**body, "answer": "decline"})
-    assert [r["answer"] for r in client.get("/api/replies").json()] == ["decline"]
+    mine = [r for r in client.get("/api/replies").json() if r["decision"] == "d1"]
+    assert [r["answer"] for r in mine] == ["decline"]
     client.post("/api/reset")
-    assert client.get("/api/replies").json() == []
+    assert [r["decision"] for r in client.get("/api/replies").json()] == [""]
 
 
 def test_a_sequence_can_be_applied_step_by_step(client):

@@ -1154,3 +1154,8 @@ label.item:focus-within {
   color: var(--secondary);
   font-weight: 400;
 }
+
+.alerts .alert q {
+  font-style: italic;
+  color: #3d3a36;
+}

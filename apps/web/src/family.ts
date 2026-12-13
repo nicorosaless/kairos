@@ -1,6 +1,15 @@
 import type { Snapshot } from './types'
 
-export type Reply = { decision: string; person: string; answer: 'confirm' | 'decline'; at: string }
+export type Reply = {
+  decision: string
+  person: string
+  answer: 'confirm' | 'decline'
+  at: string
+  /** Set when the family wrote first, not in reply to a change. */
+  text?: string
+  slot?: string
+  day?: number
+}
 export type FamilyStatus = 'ok' | 'wait' | 'no'
 
 /** For every appointment moved by an approved decision: has the family confirmed it? */

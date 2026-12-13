@@ -674,18 +674,32 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
                             {nameOf({ study, pid })} <small>{pid}</small>{' '}
                             {r.answer === 'confirm' ? 'confirma el canvi' : 'no hi pot anar'}
                           </b>
+                          {r.text && <q>{r.text}</q>}
                           <small>
-                            {decision?.title ?? 'Decisió anterior'} ·{' '}
+                            {decision?.title ?? (r.text ? 'Missatge de la família' : 'Decisió anterior')}{' '}
+                            ·{' '}
                             {new Date(r.at).toLocaleTimeString('ca-ES', {
                               hour: '2-digit',
                               minute: '2-digit',
                             })}
                           </small>
                         </div>
-                        {proposal && (
+                        {proposal ? (
                           <button className="btn primary" onClick={() => review(proposal)}>
                             Revisa l’alternativa
                           </button>
+                        ) : (
+                          !r.decision &&
+                          r.slot && (
+                            <button
+                              className="btn primary"
+                              onClick={() =>
+                                incident({ kind: 'absence', slot: r.slot, day: r.day, length: 1 })
+                              }
+                            >
+                              Busca una alternativa
+                            </button>
+                          )
                         )}
                       </article>
                     )

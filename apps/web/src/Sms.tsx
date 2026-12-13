@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import type { Reply } from './family'
 import { ChevronLeft, Search } from 'lucide-react'
 import {
   api,
@@ -89,6 +90,12 @@ export function Sms({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
   const [replies, setReplies] = useState<Record<string, Bubble[]>>(load)
   const [busy, setBusy] = useState(false)
   const names = useMemo(() => new Map<string, string>(), [])
+  const inbound =
+    useQuery({
+      queryKey: ['replies'],
+      queryFn: () => fetch('/api/replies').then((r) => r.json() as Promise<Reply[]>),
+      refetchInterval: 3000,
+    }).data ?? []
   const end = useRef<HTMLDivElement>(null)
 
   const chats = useMemo(() => {
@@ -124,6 +131,13 @@ export function Sms({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
         ])
       }
     }
+    for (const r of inbound) {
+      if (!r.text) continue
+      const [study, pid] = r.person.split(':')
+      const id = `${study.split('-')[0]} ${pid}`
+      names.set(id, nameOf({ study, pid }))
+      map.set(id, [...(map.get(id) ?? []), { key: 'in' + r.at, from: 'family', at: r.at, text: r.text }])
+    }
     for (const [id, own] of Object.entries(replies))
       if (map.has(id))
         map.set(
@@ -131,7 +145,7 @@ export function Sms({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
           [...map.get(id)!, ...own].sort((a, b) => a.at.localeCompare(b.at)),
         )
     return [...map].sort((a, b) => b[1][b[1].length - 1].at.localeCompare(a[1][a[1].length - 1].at))
-  }, [state.history, replies, catalog])
+  }, [state.history, replies, catalog, inbound, names])
 
   // A demo reset empties the history: forget the replies typed on this phone too.
   useEffect(() => {
