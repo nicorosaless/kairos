@@ -160,6 +160,21 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
     queryFn: () => api<Proposal>('simulate', { ...example, revision }),
   })
   const sample = !history.length && !pending.length ? preview.data : undefined
+  // Mirrors the solver's date ranges so dragging shows where an appointment may land.
+  function windowOf(s: Slot): [number, number] | null {
+    if (!s.study.startsWith('NEURO')) {
+      const w = agenda.windows[s.visit]
+      return w ? [w[0] + 1, w[1] + 1] : null
+    }
+    const basal = agenda.slots.find(
+      (x) => x.study === s.study && x.pid === s.pid && x.visit === 'B' && x.activity === 'A09',
+    )
+    const visit = catalog.visits.find((v) => v.visit_id === s.visit)
+    if (!basal || !visit) return null
+    const d0 = Math.floor(basal.start / 1440)
+    if (s.visit === 'B' && s.activity === 'A09') return [d0, d0]
+    return [Math.max(1, d0 + Number(visit.dia_min)), d0 + Number(visit.dia_max)]
+  }
   function navigate(next: Page) {
     setPage(next)
     setProposal(undefined)
@@ -415,6 +430,7 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
                 onSelect={select}
                 onMove={(s, t) => incident({ kind: 'move', slot: s.id, start: t })}
                 onBlock={block}
+                windowOf={windowOf}
               />
             )}
             {(page === 'participants' || page === 'studies' || page === 'resources') && (

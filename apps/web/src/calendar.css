@@ -1217,3 +1217,28 @@
 .kc-block.is-tiny.is-confirmed {
   background: var(--kc-c);
 }
+
+.kc-window {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 6px;
+  background: color-mix(in oklab, #1f6f63 9%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, #1f6f63 45%, transparent);
+}
+.kc-window span {
+  position: absolute;
+  right: 6px;
+  bottom: 2px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #1f6f63;
+  white-space: nowrap;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.85);
+}
+.kc-block.is-outside {
+  outline: 2px solid #c0392b;
+  outline-offset: 1px;
+}

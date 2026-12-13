@@ -38,6 +38,8 @@ export interface CalendarProps {
   onSelect: (slot: Slot) => void
   onMove: (slot: Slot, start: number) => void
   onBlock: (resource: string, day: number) => void
+  /** Protocol date range of an appointment, shown while it is dragged. */
+  windowOf?: (slot: Slot) => readonly [number, number] | null
 }
 
 /* ───────────────────────── temps ───────────────────────── */
@@ -353,7 +355,16 @@ const styled = (base: CSSProperties, vars: Record<string, string>): CSSPropertie
 
 /* ───────────────────────── component ───────────────────────── */
 
-export function Calendar({ slots, proposed, day, onDay, onSelect, onMove, onBlock }: CalendarProps) {
+export function Calendar({
+  slots,
+  proposed,
+  day,
+  onDay,
+  onSelect,
+  onMove,
+  onBlock,
+  windowOf,
+}: CalendarProps) {
   const [view, setView] = useState<View>('setmana')
   const [group, setGroup] = useState<Group>('persones')
   const [zoomIx, setZoomIx] = useState(0)
@@ -623,6 +634,15 @@ export function Calendar({ slots, proposed, day, onDay, onSelect, onMove, onBloc
     items.sort((a, b) => Number(b.entry.ghost) - Number(a.entry.ghost))
     return { items, ghosts, tops, heights, counts, height: acc, laneH }
   }, [timeline, rows, rowIndex, entries, colByDay, win, span, group, view])
+  const dragged =
+    preview && layout
+      ? layout.items.find((it) => !it.entry.ghost && it.entry.slot.id === preview.id)
+      : undefined
+  const allowed = dragged ? (windowOf?.(dragged.entry.slot) ?? null) : null
+  const outside =
+    !!allowed &&
+    !!preview &&
+    (dayIndex(preview.start) < allowed[0] || dayIndex(preview.start) > allowed[1])
 
   const grid = useMemo(() => {
     if (timeline) return null
@@ -1265,6 +1285,34 @@ export function Calendar({ slots, proposed, day, onDay, onSelect, onMove, onBloc
               )}
 
               {layout &&
+                dragged &&
+                allowed &&
+                (() => {
+                  const r = layout.tops.findIndex(
+                    (top, i) => dragged.y >= top && dragged.y < top + (layout.heights[i] ?? 0),
+                  )
+                  const on = cols.filter((c) => c.day >= allowed[0] && c.day <= allowed[1])
+                  if (r < 0 || !on.length) return null
+                  const last = on[on.length - 1]
+                  return (
+                    <div
+                      className="kc-window"
+                      aria-hidden
+                      style={{
+                        left: on[0].x,
+                        top: layout.tops[r],
+                        width: last.x + last.w - on[0].x,
+                        height: layout.heights[r],
+                      }}
+                    >
+                      <span>
+                        Finestra del protocol · {dayShort(allowed[0])} – {dayShort(allowed[1])}
+                      </span>
+                    </div>
+                  )
+                })()}
+
+              {layout &&
                 layout.items.map((it) => {
                   const s = it.entry.slot
                   const h = layout.laneH - 4
@@ -1322,7 +1370,7 @@ export function Calendar({ slots, proposed, day, onDay, onSelect, onMove, onBloc
                   const [t1, t2] = blockText(s, group)
                   const line2 =
                     isDragged && preview
-                      ? `→ ${dayShort(dayIndex(preview.start))} ${hhmm(preview.start)}`
+                      ? `→ ${dayShort(dayIndex(preview.start))} ${hhmm(preview.start)}${outside ? ' · fora de finestra' : ''}`
                       : view === 'dia'
                         ? `${hhmm(s.start)}–${hhmm(s.start + s.duration)} · ${t2}`
                         : t2
@@ -1347,6 +1395,7 @@ export function Calendar({ slots, proposed, day, onDay, onSelect, onMove, onBloc
                         it.entry.kind === 'new' && 'is-new',
                         draggable && 'is-draggable',
                         isDragged && 'is-dragging',
+                        isDragged && outside && 'is-outside',
                         selectedId === s.id && 'is-selected',
                         anim,
                       )}
