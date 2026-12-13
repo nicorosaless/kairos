@@ -13,6 +13,7 @@ import {
   FlaskConical,
   History,
   Inbox,
+  ChevronDown,
   Layers3,
   LoaderCircle,
   PanelLeft,
@@ -67,6 +68,9 @@ const pages = {
   settings: ['Dades i ajustos', Settings2],
 } as const
 type Page = keyof typeof pages
+// The demo shows the coordination story first; the remaining views stay one click away.
+const primary: Page[] = ['today', 'calendar', 'participants', 'planner', 'capacity']
+const secondary = (Object.keys(pages) as Page[]).filter((k) => !primary.includes(k))
 type Modal = 'search' | 'incident' | 'simulate' | 'slot' | 'reset' | 'amend' | null
 const client = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true } } })
 const example: EventSpec = { kind: 'block', resource: 'PET01', day: 3, length: 1 }
@@ -121,6 +125,7 @@ function App() {
 }
 function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
   const [page, setPage] = useState<Page>('today')
+  const [more, setMore] = useState(false)
   const [modal, open] = useState<Modal>(null)
   const [collapsed, collapse] = useState(false)
   const [day, setDay] = useState(1)
@@ -298,16 +303,11 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
           <kbd>⌘ K</kbd>
         </button>
         <nav>
-          {(Object.keys(pages) as Page[]).map((k) => {
-            const [title, Icon] = pages[k],
-              section = (
-                { calendar: 'Espai de treball', planner: 'Planificació', history: 'Gestió' } as Partial<
-                  Record<Page, string>
-                >
-              )[k]
+          {[...primary, ...(more || !primary.includes(page) ? secondary : [])].map((k) => {
+            const [title, Icon] = pages[k]
             return (
               <div key={k}>
-                {section && <div className="section">{section}</div>}
+                {k === secondary[0] && <div className="section">Més vistes</div>}
                 <button
                   aria-label={title}
                   title={title}
@@ -321,6 +321,12 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
               </div>
             )
           })}
+          {primary.includes(page) && (
+            <button className="more" aria-expanded={more} onClick={() => setMore(!more)}>
+              <ChevronDown style={{ transform: more ? 'rotate(180deg)' : undefined }} />
+              <span>{more ? 'Menys' : 'Més vistes'}</span>
+            </button>
+          )}
         </nav>
         <div className="unit">
           <div className="unitmark">

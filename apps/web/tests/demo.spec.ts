@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 test.beforeEach(async ({ page, request }) => {
   await request.post('/api/reset')
   await page.goto('/')
@@ -43,7 +43,7 @@ test('Escenari, alternativa, confirmació, persistència i reinici', async ({ pa
   expect(summary).toContain('Neuropsicologia')
   expect(summary).toContain('NEURO P010')
   await page.reload()
-  await button('Historial').click()
+  await reveal(page, 'Historial')
   await expect(page.getByText('Aprovada')).toBeVisible()
   await page.locator('summary').first().click()
   await expect(page.getByText(/Revisat amb la unitat/)).toBeVisible()
@@ -51,8 +51,14 @@ test('Escenari, alternativa, confirmació, persistència i reinici', async ({ pa
   await button('Restaura l’agenda inicial').click()
   await expect(button('Revisa les alternatives')).toBeVisible()
 })
+const reveal = async (page: Page, name: string) => {
+  const target = page.getByRole('button', { name, exact: true })
+  if (!(await target.isVisible())) await page.getByRole('button', { name: 'Més vistes' }).click()
+  await target.click()
+}
+
 test('Directori, esmena i rebuig', async ({ page }, info) => {
-  const nav = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  const nav = (name: string) => reveal(page, name)
   const errors: string[] = []
   page.on('pageerror', (err) => errors.push(err.message))
   for (const name of [
@@ -118,7 +124,7 @@ test('Presentació, cerca global i disponibilitat', async ({ page }, info) => {
   await page.getByRole('button', { name: 'Absència', exact: true }).click()
   await expect(page.getByText(/cites directament afectades/)).toBeVisible()
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Recursos', exact: true }).click()
+  await reveal(page, 'Recursos')
   await page.getByRole('button', { name: 'Bloqueja el dia' }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
 })
