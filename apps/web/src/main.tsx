@@ -246,7 +246,11 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
     showModal(simulation ? 'simulate' : event.kind === 'amend' ? 'amend' : 'incident')
   }
   function review(p: Proposal) {
-    const index = p.selected ?? 0
+    // The pitch counts trips first: open the option that adds the fewest days to families.
+    const extra = (o: Proposal['options'][number]) =>
+      Object.values(o.days).reduce((a, d) => a + Math.max(0, d), 0)
+    const index =
+      p.selected ?? p.options.reduce((best, o, i) => (extra(o) < extra(p.options[best]) ? i : best), 0)
     const first =
       p.options[index]?.changes.find((c) => p.affected.includes(c.before.id))?.before ??
       p.options[index]?.changes[0]?.before
