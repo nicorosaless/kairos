@@ -179,6 +179,20 @@ def simulate(body: e.Request):
     return result
 
 
+class Sequence(BaseModel):
+    revision: int
+    events: list[e.Request] = Field(min_length=1, max_length=5)
+    choices: list[int] = []
+
+
+@app.post("/api/sequence")
+def sequence(body: Sequence):
+    """What-if chain of incidents. Never changes the stored agenda."""
+    return app.state.workers.submit(
+        e.sequence, current(body.revision), body.events, body.choices
+    ).result()
+
+
 @app.post("/api/proposals")
 def proposals(body: e.Request, selection: str | None = None):
     result = simulate(body)

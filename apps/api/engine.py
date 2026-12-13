@@ -558,3 +558,16 @@ def propose(source, req):
         compact = min(options, key=lambda o: (score(o)[1], score(o)))
         options = [stable] if compact is stable else [stable, compact]
     return {**data, "options": options, "seconds": round(monotonic() - begin, 3)}
+
+
+def sequence(source, requests, choices):
+    """Chain incidents: each one is repaired on the schedule chosen for the previous one."""
+    agenda, results = source, []
+    for k, req in enumerate(requests):
+        result = propose(agenda, req)
+        results.append(result)
+        if not result["options"]:
+            break
+        result["selected"] = min(choices[k] if k < len(choices) else 0, len(result["options"]) - 1)
+        agenda = result["options"][result["selected"]]["agenda"]
+    return results

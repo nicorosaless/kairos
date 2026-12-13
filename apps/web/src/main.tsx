@@ -136,6 +136,7 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
   const [seed, configure] = useState<EventSpec>(example)
   const [proposal, setProposal] = useState<Proposal>()
   const [choice, choose] = useState(0)
+  const [chain, setChain] = useState<{ events: EventSpec[]; steps: Proposal[]; at: number }>()
   const [busy, working] = useState(false)
   const [query, search] = useState('')
   const [message, notify] = useState('')
@@ -176,6 +177,7 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
     return [Math.max(1, d0 + Number(visit.dia_min)), d0 + Number(visit.dia_max)]
   }
   function navigate(next: Page) {
+    setChain(undefined)
     setPage(next)
     setProposal(undefined)
     setReceipt(undefined)
@@ -238,6 +240,31 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
       review(p)
     })
   }
+  function runChain(events: EventSpec[], choices: number[], at = 0) {
+    action(async () => {
+      const steps = await api<Proposal[]>('sequence', {
+        revision,
+        events: events.map((e) => ({ ...e, revision })),
+        choices,
+      })
+      const k = Math.min(at, steps.length - 1)
+      review(steps[k])
+      setChain({ events, steps, at: k })
+    })
+  }
+  function showStep(k: number) {
+    if (!chain) return
+    review(chain.steps[k])
+    setChain({ ...chain, at: k })
+  }
+  function pickOption(i: number) {
+    choose(i)
+    if (!chain || chain.at === chain.steps.length - 1) return
+    const choices = chain.steps.map((s) => s.selected ?? 0)
+    if (choices[chain.at] === i) return
+    choices[chain.at] = i
+    runChain(chain.events, choices, chain.at)
+  }
   function decide(n: number | null, reason: string) {
     action(async () => {
       const next = await api<Snapshot>('proposals/' + proposal?.id + '/decision', { choice: n, reason })
@@ -284,6 +311,7 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
     setView('timeline')
   }
   function closeReview() {
+    setChain(undefined)
     setProposal(undefined)
     if (view === 'impact') setView('timeline')
   }
@@ -417,6 +445,35 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
                 create={() => incident()}
                 sim={sample}
               />
+            )}
+            {chain && page === 'calendar' && (
+              <div className="chain-tabs" role="tablist" aria-label="Seqüència d’incidències">
+                {chain.steps.map((s, k) => {
+                  const o = s.options[s.selected ?? 0]
+                  const extra = o ? Object.values(o.days).reduce((a, d) => a + Math.max(0, d), 0) : 0
+                  return (
+                    <button
+                      key={k}
+                      role="tab"
+                      aria-selected={k === chain.at}
+                      className={k === chain.at ? 'on' : ''}
+                      onClick={() => showStep(k)}
+                    >
+                      <b>{k + 1}</b> {s.title.replace('Bloqueig · ', '')}
+                      <small>
+                        {o
+                          ? `${o.changes.length} canvis · +${extra} ${extra === 1 ? 'dia' : 'dies'}`
+                          : 'sense alternativa'}
+                      </small>
+                    </button>
+                  )
+                })}
+                {chain.steps.length < chain.events.length && (
+                  <span className="chain-stop">
+                    La seqüència s’atura: cap alternativa per a la incidència {chain.steps.length}.
+                  </span>
+                )}
+              </div>
             )}
             {page === 'calendar' && view === 'impact' && proposal && option && (
               <Impact proposal={proposal} index={choice} onDay={focusDay} />
@@ -580,7 +637,8 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
               key={proposal.id ?? proposal.title}
               p={proposal}
               index={choice}
-              setIndex={choose}
+              setIndex={pickOption}
+              chained={!!chain}
               focus={focusDay}
               impactView={view === 'impact'}
               decide={decide}
@@ -693,6 +751,7 @@ function Workspace({ state, catalog }: { state: Snapshot; catalog: Catalog }) {
                   seed={seed}
                   simulation={modal === 'simulate'}
                   run={(e) => calculate(e, modal === 'simulate')}
+                  chain={modal === 'incident' ? (events) => runChain(events, []) : undefined}
                 />
               </div>
             )}

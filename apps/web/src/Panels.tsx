@@ -146,6 +146,7 @@ export function Review({
   setIndex,
   focus,
   impactView,
+  chained = false,
   ...actions
 }: {
   p: Proposal
@@ -153,6 +154,7 @@ export function Review({
   setIndex: (n: number) => void
   focus: (d: number) => void
   impactView: boolean
+  chained?: boolean
 } & (
   | { previewCalls: () => void }
   | {
@@ -279,7 +281,12 @@ export function Review({
             {opt.status === 'FEASIBLE' && (
               <small>Solució vàlida. La cerca ha arribat al límit de temps.</small>
             )}
-            {'previewCalls' in actions ? (
+            {chained ? (
+              <small>
+                Seqüència simulada: cada incidència parteix de l’opció triada a l’anterior. No modifica
+                l’agenda.
+              </small>
+            ) : 'previewCalls' in actions ? (
               <button className="btn primary" onClick={actions.previewCalls}>
                 Previsualitza les trucades <ArrowRight />
               </button>
@@ -346,14 +353,24 @@ export function Incident({
   seed,
   simulation,
   run,
+  chain,
 }: {
   state: Snapshot
   catalog: Catalog
   seed: EventSpec
   simulation: boolean
   run: (event: EventSpec) => void
+  /** Runs several incidents in a row, each on the schedule chosen for the previous one. */
+  chain?: (events: EventSpec[]) => void
 }) {
   const [form, set] = useState(seed)
+  const [queued, queue] = useState<EventSpec[]>([])
+  const dm = (d: number) => date(d).slice(8) + '/' + date(d).slice(5, 7)
+  const label = (q: EventSpec) =>
+    q.kind === 'block'
+      ? `${q.resource} · ${dm(q.day ?? 1)}${(q.length ?? 1) > 1 ? ` · ${q.length} d` : ''}`
+      : `Absència · ${who(state.agenda.slots.find((s) => s.id === q.slot)!)} · ${dm(q.day ?? 1)}`
+  const chaining = !!chain && (form.kind === 'block' || form.kind === 'absence')
   const slots = state.agenda.slots
   const people = Array.from(new Map(slots.map((s) => [who(s), s])).values())
   const slot = slots.find((s) => s.id === form.slot)
@@ -369,7 +386,8 @@ export function Incident({
       className="fields"
       onSubmit={(e) => {
         e.preventDefault()
-        run(form)
+        if (chaining && queued.length) chain([...queued, form])
+        else run(form)
       }}
     >
       {form.kind === 'amend' ? (
@@ -446,6 +464,24 @@ export function Incident({
         </>
       ) : (
         <>
+          {queued.length > 0 && (
+            <div className="presets" aria-label="Seqüència d’incidències">
+              <span className="eyebrow">Seqüència</span>
+              {queued.map((q, i) => (
+                <span key={i} className="chip is-queued">
+                  {i + 1} · {label(q)}
+                  <button
+                    type="button"
+                    aria-label={'Treu ' + label(q)}
+                    onClick={() => queue(queued.filter((_, j) => j !== i))}
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+              <span className="chip is-next">{queued.length + 1} · aquesta</span>
+            </div>
+          )}
           <div className="presets" aria-label="Escenaris preparats">
             <span className="eyebrow">Escenaris preparats</span>
             {presets.map(([label, event]) => (
@@ -534,12 +570,21 @@ export function Incident({
         </>
       )}
       <small>
-        {simulation
+        {simulation || (chaining && queued.length)
           ? 'Simulació sense modificar l’agenda.'
           : 'Els canvis quedaran pendents de validació.'}
       </small>
+      {chaining && queued.length < 4 && (
+        <button type="button" className="btn" onClick={() => queue([...queued, form])}>
+          + Afegeix una altra incidència
+        </button>
+      )}
       <button className="btn primary">
-        {simulation ? 'Simula l’impacte' : 'Calcula la proposta'}
+        {chaining && queued.length
+          ? `Calcula la seqüència (${queued.length + 1})`
+          : simulation
+            ? 'Simula l’impacte'
+            : 'Calcula la proposta'}
         <ArrowRight />
       </button>
     </form>

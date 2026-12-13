@@ -211,3 +211,23 @@ def test_every_change_shows_the_protocol_window_it_lands_in(client, resource, da
         for change in option["changes"]:
             lo, hi = change["window"]
             assert lo <= change["after"]["start"] // 1440 <= hi
+
+
+def test_incidents_chain_on_the_chosen_schedule(client):
+    events = [
+        {"revision": 0, "kind": "block", "day": 3, "resource": "PET01"},
+        {"revision": 0, "kind": "block", "day": 2, "resource": "RM01"},
+    ]
+    before = client.get("/api/state").json()
+    steps = client.post("/api/sequence", json={"revision": 0, "events": events, "choices": [1]}).json()
+    assert len(steps) == 2 and steps[0]["selected"] == 1
+    assert all(s["options"] for s in steps)
+    first = steps[0]["options"][1]["agenda"]["slots"]
+    moved = {c["before"]["id"] for c in steps[1]["options"][0]["changes"]}
+    # The second repair starts from the first one's chosen schedule.
+    assert all(c["before"] in first for c in steps[1]["options"][0]["changes"])
+    assert moved
+    for option in steps[1]["options"]:
+        assert len(option["agenda"]["blocks"]) == 2
+        verify(option["agenda"])
+    assert client.get("/api/state").json() == before
