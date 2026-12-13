@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useState } from 'react'
 import { Check, Copy, TriangleAlert } from 'lucide-react'
 import { clock, date, type Catalog } from './types'
 import './metrics.css'
@@ -178,28 +178,20 @@ function Capacity({ rows }: { rows: Row[] }) {
   const last = rows[rows.length - 1]
   const [n, setN] = useState(last.n)
   const row = rows.find((r) => r.n === n) ?? last
-  const reserve = total(row.openings.filter((o) => o.reserve))
-  const planned = row.robust - reserve
-  const scale = Math.max(...rows.map((r) => r.robust))
-  const budget = last.nominal
-  const fits = Math.max(0, ...rows.filter((r) => r.robust <= budget).map((r) => r.n))
-  const pct = (m: number) => (100 * m) / scale + '%'
-  const altes = (k: number) => `${k} ${k === 1 ? 'alta' : 'altes'}`
+  const people = (k: number) => `${k} ${k === 1 ? 'pacient nou' : 'pacients nous'}`
   return (
     <>
       <header className="mx-head">
         <div>
-          <div className="mx-eyebrow">
-            Capacitat PET · IMAGEN-PILOTO v1.0 sobre 143R · Dades sintètiques
-          </div>
-          <h1>Quantes altes hi caben?</h1>
+          <div className="mx-eyebrow">Capacitat · El PET és compartit entre assajos</div>
+          <h1>Hi caben més pacients?</h1>
           <p className="mx-lead">
-            Hores extra d’equip i sala PET per incorporar altes del segon assaig sense tocar la resposta
-            de NEURO-RUTA. Inclouen la preparació de cada cita.
+            Un segon assaig vol incorporar pacients. Tots necessiten PET, i la màquina ja està gairebé
+            plena amb el primer assaig.
           </p>
         </div>
         <label className="mx-slider">
-          <span>Altes d’IMAGEN-PILOTO</span>
+          <span>Pacients nous</span>
           <b>{n}</b>
           <input
             type="range"
@@ -213,70 +205,20 @@ function Capacity({ rows }: { rows: Row[] }) {
       </header>
 
       <div className="mx-split">
-        <div className="mx-stack">
-          <article className="mx-card">
-            <h2>Hores extra de PET per a {altes(n)}</h2>
-            <div className="mx-compare">
-              <div className="mx-line" style={{ '--at': budget / scale } as CSSProperties}>
-                <span>{hours(budget)}</span>
-              </div>
-              <div className="mx-bar-row">
-                <div className="mx-bar-label">
-                  <b>Mínim sense incidències</b>
-                  <small>Agenda de referència</small>
-                </div>
-                <div className="mx-track">
-                  <i className="mx-nominal" style={{ width: pct(row.nominal) }} />
-                </div>
-                <strong>{hours(row.nominal)}</strong>
-              </div>
-              <div className="mx-bar-row">
-                <div className="mx-bar-label">
-                  <b>Amb marge</b>
-                  <small>Respon als {row.cases} avisos simulats</small>
-                </div>
-                <div className="mx-track">
-                  <i className="mx-planned" style={{ width: pct(planned) }} />
-                  {reserve > 0 && <i className="mx-reserve" style={{ width: pct(reserve) }} />}
-                </div>
-                <strong>{hours(row.robust)}</strong>
-              </div>
-            </div>
-            <ul className="mx-legend">
-              <li>
-                <i className="mx-nominal" /> Mínim
-              </li>
-              <li>
-                <i className="mx-planned" /> Sessions programades
-              </li>
-              <li>
-                <i className="mx-reserve" /> Reserva
-              </li>
-            </ul>
-            <p>
-              El marge de <b>{hours(row.robust - row.nominal)}</b> inclou{' '}
-              {planned > row.nominal && <>{hours(planned - row.nominal)} més de sessions programades</>}
-              {planned > row.nominal && reserve > 0 && ' i '}
-              {reserve > 0 && <>{hours(reserve)} de reserva que només s’usa si cal allargar</>}.
-            </p>
-            {fits < last.n && (
-              <p className="mx-insight">
-                Amb {hours(budget)}, el mínim per a {altes(last.n)} sense incidències, només{' '}
-                {fits ? <b>{altes(fits)}</b> : 'cap alta'} queden protegides davant de tots els avisos.
-              </p>
-            )}
-          </article>
-          <article className="mx-card">
-            <h2>Què s’ha simulat</h2>
-            <p>
-              Cada prova parteix de l’agenda inicial i rep dos problemes alhora, avisats a les 08:00 del
-              primer dia afectat. Es tanquen el PET i la RM o tanca el PET mentre una persona
-              d’IMAGEN-PILOTO falta una setmana. Amb {altes(n)} s’han provat <b>{row.cases}</b>{' '}
-              combinacions. Un avís queda cobert si hi ha una agenda vàlida que conserva la basal i els
-              seguiments de NEURO-RUTA.
-            </p>
-          </article>
-        </div>
+        <article className="mx-card mx-answer">
+          <small>Resposta de Kairos per a {people(n)}</small>
+          <h2>
+            Sí, si demanem <b>{hours(row.robust)}</b> més de PET.
+          </h2>
+          <p>
+            Amb aquestes hores hi caben tots i l’agenda continua aguantant averies i absències: ho hem
+            provat amb {row.cases} combinacions.
+          </p>
+          <p className="mx-dim">
+            Sense marge n’hi hauria prou amb {hours(row.nominal)}, però la primera avaria deixaria algú
+            sense cita.
+          </p>
+        </article>
         <Request key={n} n={n} row={row} />
       </div>
     </>
@@ -315,8 +257,8 @@ function Request({ n, row }: { n: number; row: Row }) {
 
   return (
     <aside className="mx-card mx-request">
-      <h2>Què demanar al servei d’Imatge</h2>
-      <p className="mx-sub">PET01 amb PET_SALA · {hours(row.robust)} en total</p>
+      <h2>Què demanem a Imatge</h2>
+      <p className="mx-sub">Aquestes franges · {hours(row.robust)} en total</p>
       {list.length ? (
         <ol className="mx-slots">
           {list.map((o) => (

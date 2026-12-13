@@ -453,3 +453,34 @@
     transition: none;
   }
 }
+
+.mx-answer {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  border-color: #174e46;
+  box-shadow: 0 0 0 1px #174e46;
+}
+.mx-answer small {
+  color: var(--secondary);
+  font-size: 14px;
+}
+.mx-answer h2 {
+  margin: 0;
+  font-size: clamp(28px, 3vw, 46px);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.mx-answer h2 b {
+  color: #174e46;
+}
+.mx-answer p {
+  margin: 0;
+  font-size: clamp(15px, 1.25vw, 19px);
+  line-height: 1.5;
+}
+.mx-answer .mx-dim {
+  color: var(--secondary);
+  font-size: clamp(13px, 1vw, 16px);
+}
